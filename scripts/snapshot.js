@@ -4,18 +4,9 @@ import { mkdir, writeFile } from "node:fs/promises";
 import { get } from "../src/http.js";
 
 const PAGES = {
-  "dec-main": "https://dec.ny.gov/things-to-do/hiking/adirondack-backcountry",
-  "dec-info": "https://dec.ny.gov/things-to-do/hiking/adirondack-backcountry/backcountry-information-for-adirondack-park",
-  "iskiny-catskills": "https://www.iskiny.com/snow-reports/catskills-region",
-  "iskiny-adirondacks": "https://www.iskiny.com/snow-reports/adirondacks-region",
-  "iskiny-hudson": "https://www.iskiny.com/mountains/snow-reports/hudson-valley-region",
-  "iskiny-central": "https://www.iskiny.com/mountains/snow-reports/central-ny-region",
-  "skivermont": "https://skivermont.com/conditions",
-  "jiminy": "https://www.jiminypeak.com/the-mountain/mountain-information/snow-report/",
-  "bousquet": "https://bousquetmountain.com/lift-trail-status/",
-  "berkshireeast": "https://berkshireeast.com/winter/mountain-conditions",
-  "catamount": "https://catamountski.com/winter/the-mountain/mountain-conditions",
-  "butternut": "https://skibutternut.com/the-mountain/trails-conditions/condition-report"
+  "jiminy-robots": "https://api.jiminypeak.com/robots.txt",
+  "jiminy-api": "https://api.jiminypeak.com/api/SnowReport",
+  "jiminy-js": "https://www.jiminypeak.com/wp-content/themes/jpmr2025/assets/js/snow-report-page.js"
 };
 await mkdir("snapshots", { recursive: true });
 for (const [id, url] of Object.entries(PAGES)) {
