@@ -1,0 +1,17 @@
+{
+  "_notes": [
+    "Region-wide settings. rules override the defaults in src/engine.js (which are tuned for Tahoe).",
+    "Adirondack treeline sits around 4,000-4,500 ft, so exposure and elevation bands are far lower than in the Sierra.",
+    "avalanche: 'dec' reads NYS DEC's Adirondack backcountry page; there is no avalanche center here."
+  ],
+  "name": "Is ADK In?",
+  "timezone": "America/New_York",
+  "avalanche": "dec",
+  "roads": false,
+  "rules": {
+    "exposedElev": 4000,
+    "atlElev": 4500,
+    "ntlElev": 3500,
+    "noAvyText": "No avalanche center covers the Adirondacks. Slides and summit snowfields do avalanche: check DEC's Adirondack backcountry page and make your own stability call."
+  }
+}

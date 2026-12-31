@@ -1,437 +1,276 @@
 {
   "_notes": [
-    "Coordinates and elevations are approximate summit/upper-mountain points; Open-Meteo is called with the summit elevation so temps and snow are downscaled to it.",
-    "trailhead = approx starting elevation for tours. core = [lo, hi] ft where most of the skiing happens; defaults to 25-85% of resort vertical or 30-100% of a tour's vertical.",
-    "routes = approach roads checked for chain controls/closures. skinTrack = 'sheltered' or 'exposed' (starting guesses, tune these).",
-    "operator + adapter config: vail uses statusUrl; site uses the parser for this id in src/sources/resorts.js; alterra uses alterra.slug (v4.mtnfeed.com/resorts/<slug>.json) and alterra.areas, the MtnPowder mountain areas that make up this tile (Palisades splits Olympic Valley and Alpine this way)."
+    "Coordinates and elevations are approximate. top = summit or top of the skiing; base = resort base; trailhead = where tours start (ft).",
+    "core = optional [lo, hi] band where most of the skiing happens; default 25-85% of resort vertical, or 30-100% of a tour's vertical.",
+    "minBase = optional base (in) a tour needs; trail tours ski on about a foot, slides need far more. Default is rules.tourMinBase.",
+    "skinTrack = 'sheltered' or 'exposed'.",
+    "operator 'iskiny' reads the resort's card (iskiny = its slug) on the iSkiNY Adirondack snow report. liftsTotal/trailsTotal are approximate published totals; iSkiNY only reports what's open. minLifts overrides the 2-lift minimum for one-lift hills.",
+    "Trail closures (e.g. Avalanche Pass, closed since the July 2025 slide) go in config/manual-status.json as trailClosed."
   ],
   "regions": [
     {
+      "id": "placid",
+      "name": "Lake Placid & the Loj"
+    },
+    {
+      "id": "keene",
+      "name": "Keene Valley & Dix"
+    },
+    {
       "id": "north",
-      "name": "North Shore & Carson Range"
-    },
-    {
-      "id": "west",
-      "name": "West Shore & Palisades"
-    },
-    {
-      "id": "donner",
-      "name": "Donner Summit"
+      "name": "Northern ADK"
     },
     {
       "id": "south",
-      "name": "South Shore & Carson Pass"
+      "name": "Southern ADK"
     }
   ],
   "locations": [
     {
-      "id": "mt-rose",
-      "name": "Mt. Rose",
+      "id": "whiteface",
+      "name": "Whiteface",
       "kind": "resort",
-      "region": "north",
-      "lat": 39.3145,
-      "lon": -119.885,
-      "top": 9700,
-      "base": 8260,
-      "snotel": "652:NV:SNTL",
-      "operator": "site",
-      "routes": [
-        "I-80",
-        "NV-431"
-      ]
+      "region": "placid",
+      "lat": 44.3659,
+      "lon": -73.9026,
+      "top": 4386,
+      "base": 1220,
+      "operator": "iskiny",
+      "routes": [],
+      "iskiny": "whiteface-mt",
+      "liftsTotal": 11,
+      "trailsTotal": 87
     },
     {
-      "id": "northstar",
-      "name": "Northstar",
+      "id": "pisgah",
+      "name": "Mt. Pisgah",
       "kind": "resort",
-      "region": "north",
-      "lat": 39.256,
-      "lon": -120.124,
-      "top": 8610,
-      "base": 6330,
-      "snotel": "834:CA:SNTL",
-      "operator": "vail",
-      "statusUrl": "https://www.northstarcalifornia.com/the-mountain/mountain-conditions/terrain-and-lift-status.aspx",
-      "routes": [
-        "I-80",
-        "SR-267"
-      ]
+      "region": "placid",
+      "lat": 44.3398,
+      "lon": -74.1307,
+      "top": 1950,
+      "base": 1650,
+      "operator": "iskiny",
+      "routes": [],
+      "iskiny": "mt-pisgah-recreation-center",
+      "minLifts": 1
     },
     {
-      "id": "diamond-peak",
-      "name": "Diamond Peak",
-      "kind": "resort",
-      "region": "north",
-      "lat": 39.25,
-      "lon": -119.92,
-      "top": 8540,
-      "base": 6700,
-      "snotel": "615:NV:SNTL",
-      "operator": "site",
-      "routes": [
-        "I-80",
-        "NV-431"
-      ]
-    },
-    {
-      "id": "tamarack",
-      "name": "Mt. Rose / Tamarack Peak",
+      "id": "marcy-dam",
+      "name": "Marcy Dam",
       "kind": "tour",
-      "region": "north",
-      "lat": 39.3194,
-      "lon": -119.9126,
-      "top": 9897,
-      "snotel": "652:NV:SNTL",
-      "note": "Rose Summit trailhead off NV-431",
-      "trailhead": 8900,
-      "skinTrack": "exposed",
-      "routes": [
-        "I-80",
-        "NV-431"
-      ]
-    },
-    {
-      "id": "palisades-olympic",
-      "name": "Palisades \u00b7 Olympic Valley",
-      "kind": "resort",
-      "region": "west",
-      "lat": 39.192,
-      "lon": -120.255,
-      "top": 9050,
-      "base": 6200,
-      "snotel": "784:CA:SNTL",
-      "operator": "alterra",
-      "routes": [
-        "I-80",
-        "SR-89"
+      "region": "placid",
+      "lat": 44.1594,
+      "lon": -73.9516,
+      "top": 2400,
+      "trailhead": 2180,
+      "core": [
+        2180,
+        2400
       ],
-      "alterra": {
-        "slug": "palisades-tahoe",
-        "areas": [
-          "Palisades Peak",
-          "Emigrant Peak",
-          "High Camp",
-          "Granite Peak",
-          "Snow King Peak",
-          "KT Peak",
-          "Terrain Parks"
-        ]
-      }
+      "minBase": 12,
+      "skinTrack": "sheltered",
+      "note": "From the Adirondak Loj (HPIC)",
+      "routes": []
     },
     {
-      "id": "palisades-alpine",
-      "name": "Palisades \u00b7 Alpine",
-      "kind": "resort",
-      "region": "west",
-      "lat": 39.1645,
-      "lon": -120.2387,
-      "top": 8637,
-      "base": 6835,
-      "snotel": "784:CA:SNTL",
-      "operator": "alterra",
-      "routes": [
-        "I-80",
-        "SR-89"
+      "id": "marcy",
+      "name": "Mt. Marcy Ski Trail",
+      "kind": "tour",
+      "region": "placid",
+      "lat": 44.1128,
+      "lon": -73.9237,
+      "top": 5344,
+      "trailhead": 2180,
+      "skinTrack": "exposed",
+      "note": "Van Hoevenberg Trail from the Loj; summit cone is above treeline",
+      "routes": []
+    },
+    {
+      "id": "wright",
+      "name": "Wright Peak Ski Trail",
+      "kind": "tour",
+      "region": "placid",
+      "lat": 44.152,
+      "lon": -73.9811,
+      "top": 4580,
+      "trailhead": 2180,
+      "skinTrack": "exposed",
+      "note": "Via Marcy Dam and the Algonquin trail",
+      "routes": []
+    },
+    {
+      "id": "avalanche-pass",
+      "name": "Avalanche Pass",
+      "kind": "tour",
+      "region": "placid",
+      "lat": 44.1336,
+      "lon": -73.9706,
+      "top": 3000,
+      "trailhead": 2180,
+      "minBase": 12,
+      "skinTrack": "sheltered",
+      "note": "From the Loj past Marcy Dam",
+      "routes": []
+    },
+    {
+      "id": "toll-road",
+      "name": "Whiteface Toll Road",
+      "kind": "tour",
+      "region": "placid",
+      "lat": 44.373,
+      "lon": -73.892,
+      "top": 4600,
+      "trailhead": 2000,
+      "minBase": 12,
+      "skinTrack": "exposed",
+      "note": "Memorial Highway from the toll booth; upper switchbacks are wind-scoured",
+      "routes": []
+    },
+    {
+      "id": "jackrabbit",
+      "name": "Jackrabbit Trail",
+      "kind": "tour",
+      "region": "placid",
+      "lat": 44.305,
+      "lon": -74.04,
+      "top": 2300,
+      "trailhead": 1800,
+      "core": [
+        1800,
+        2300
       ],
-      "alterra": {
-        "slug": "palisades-tahoe",
-        "areas": [
-          "Summit Peak",
-          "Scott/Lakeview Peak",
-          "Sherwood Bowl"
-        ]
-      }
-    },
-    {
-      "id": "homewood",
-      "name": "Homewood",
-      "kind": "resort",
-      "region": "west",
-      "lat": 39.0857,
-      "lon": -120.16,
-      "top": 7880,
-      "base": 6230,
-      "snotel": "848:CA:SNTL",
-      "operator": "site",
-      "routes": [
-        "I-80",
-        "SR-89"
-      ]
-    },
-    {
-      "id": "silver-peak",
-      "name": "Silver Peak",
-      "kind": "tour",
-      "region": "west",
-      "lat": 39.17,
-      "lon": -120.265,
-      "top": 8424,
-      "snotel": "784:CA:SNTL",
-      "note": "Pole Creek / Alpine Meadows side",
-      "trailhead": 6400,
+      "minBase": 12,
       "skinTrack": "sheltered",
-      "routes": [
-        "I-80",
-        "SR-89"
-      ]
+      "note": "Lake Placid to Saranac Lake, incl. the Old Mountain Road section",
+      "routes": []
     },
     {
-      "id": "ellis-peak",
-      "name": "Ellis Peak",
+      "id": "gothics",
+      "name": "Gothics",
       "kind": "tour",
-      "region": "west",
-      "lat": 39.0886,
-      "lon": -120.2006,
-      "top": 8740,
-      "snotel": "848:CA:SNTL",
-      "note": "Blackwood Canyon / Barker Pass",
-      "trailhead": 6300,
-      "skinTrack": "sheltered",
-      "routes": [
-        "I-80",
-        "SR-89"
-      ]
-    },
-    {
-      "id": "rubicon",
-      "name": "Rubicon Peak",
-      "kind": "tour",
-      "region": "west",
-      "lat": 39.0012,
-      "lon": -120.1347,
-      "top": 9183,
-      "snotel": "724:CA:SNTL",
-      "note": "Rubicon / Eagle Lake area",
-      "trailhead": 6400,
-      "skinTrack": "sheltered",
-      "routes": [
-        "I-80",
-        "SR-89"
-      ]
-    },
-    {
-      "id": "jakes",
-      "name": "Jake's Peak",
-      "kind": "tour",
-      "region": "west",
-      "lat": 38.9757,
-      "lon": -120.1033,
-      "top": 9187,
-      "snotel": "724:CA:SNTL",
-      "note": "Emerald Bay, CA-89 (gated in big storms)",
-      "trailhead": 6400,
-      "skinTrack": "sheltered",
-      "routes": [
-        "I-80",
-        "SR-89"
-      ]
-    },
-    {
-      "id": "sugar-bowl",
-      "name": "Sugar Bowl",
-      "kind": "resort",
-      "region": "donner",
-      "lat": 39.3,
-      "lon": -120.335,
-      "top": 8383,
-      "base": 6883,
-      "snotel": "428:CA:SNTL",
-      "operator": "site",
-      "routes": [
-        "I-80"
-      ]
-    },
-    {
-      "id": "boreal",
-      "name": "Boreal",
-      "kind": "resort",
-      "region": "donner",
-      "lat": 39.3365,
-      "lon": -120.3497,
-      "top": 7700,
-      "base": 7200,
-      "snotel": "428:CA:SNTL",
-      "operator": "site",
-      "routes": [
-        "I-80"
-      ]
-    },
-    {
-      "id": "donner-ski-ranch",
-      "name": "Donner Ski Ranch",
-      "kind": "resort",
-      "region": "donner",
-      "lat": 39.3171,
-      "lon": -120.3301,
-      "top": 8012,
-      "base": 7031,
-      "snotel": "428:CA:SNTL",
-      "operator": "site",
-      "routes": [
-        "I-80"
-      ]
-    },
-    {
-      "id": "tahoe-donner",
-      "name": "Tahoe Donner",
-      "kind": "resort",
-      "region": "donner",
-      "lat": 39.354,
-      "lon": -120.262,
-      "top": 7350,
-      "base": 6750,
-      "snotel": "541:CA:SNTL",
-      "operator": "site",
-      "routes": [
-        "I-80"
-      ]
-    },
-    {
-      "id": "castle-peak",
-      "name": "Castle Peak",
-      "kind": "tour",
-      "region": "donner",
-      "lat": 39.3667,
-      "lon": -120.348,
-      "top": 9103,
-      "snotel": "428:CA:SNTL",
-      "note": "Castle Peak trailhead, I-80",
-      "trailhead": 7200,
+      "region": "keene",
+      "lat": 44.1278,
+      "lon": -73.8574,
+      "top": 4736,
+      "trailhead": 1500,
       "skinTrack": "exposed",
-      "routes": [
-        "I-80"
-      ]
+      "note": "From the Garden via Johns Brook; north face slides",
+      "routes": []
     },
     {
-      "id": "mt-judah",
-      "name": "Donner Summit / Mt. Judah",
+      "id": "bennies",
+      "name": "Bennies Brook Slide",
       "kind": "tour",
-      "region": "donner",
-      "lat": 39.301,
-      "lon": -120.3165,
-      "top": 8243,
-      "snotel": "428:CA:SNTL",
-      "note": "Old Hwy 40 / Donner Pass Rd",
-      "trailhead": 7100,
+      "region": "keene",
+      "lat": 44.148,
+      "lon": -73.8337,
+      "top": 3800,
+      "trailhead": 1500,
       "skinTrack": "sheltered",
-      "routes": [
-        "I-80"
-      ]
+      "note": "Lower Wolfjaw, from the Garden",
+      "routes": []
     },
     {
-      "id": "heavenly",
-      "name": "Heavenly",
-      "kind": "resort",
-      "region": "south",
-      "lat": 38.9353,
-      "lon": -119.94,
-      "top": 10067,
-      "base": 6540,
-      "snotel": "518:CA:SNTL",
-      "operator": "vail",
-      "statusUrl": "https://www.skiheavenly.com/the-mountain/mountain-conditions/terrain-and-lift-status.aspx",
-      "routes": [
-        "US-50"
-      ]
-    },
-    {
-      "id": "kirkwood",
-      "name": "Kirkwood",
-      "kind": "resort",
-      "region": "south",
-      "lat": 38.685,
-      "lon": -120.065,
-      "top": 9876,
-      "base": 7800,
-      "snotel": "1067:CA:SNTL",
-      "operator": "vail",
-      "statusUrl": "https://www.kirkwood.com/the-mountain/mountain-conditions/terrain-and-lift-status.aspx",
-      "routes": [
-        "US-50",
-        "SR-88"
-      ]
-    },
-    {
-      "id": "sierra",
-      "name": "Sierra-at-Tahoe",
-      "kind": "resort",
-      "region": "south",
-      "lat": 38.799,
-      "lon": -120.08,
-      "top": 8852,
-      "base": 6640,
-      "snotel": "463:CA:SNTL",
-      "operator": "site",
-      "routes": [
-        "US-50"
-      ]
-    },
-    {
-      "id": "tallac",
-      "name": "Mt. Tallac",
+      "id": "dix",
+      "name": "Dix Slides",
       "kind": "tour",
-      "region": "south",
-      "lat": 38.9058,
-      "lon": -120.0989,
-      "top": 9735,
-      "snotel": "463:CA:SNTL",
-      "note": "Spring Creek / Cathedral Lake",
-      "trailhead": 6400,
+      "region": "keene",
+      "lat": 44.082,
+      "lon": -73.7861,
+      "top": 4857,
+      "trailhead": 1900,
       "skinTrack": "exposed",
-      "routes": [
-        "US-50",
-        "SR-89"
-      ]
+      "note": "Beckhorn and Grace slides",
+      "routes": []
     },
     {
-      "id": "echo",
-      "name": "Echo Summit",
+      "id": "titus",
+      "name": "Titus Mountain",
+      "kind": "resort",
+      "region": "north",
+      "lat": 44.7617,
+      "lon": -74.2426,
+      "top": 2025,
+      "base": 825,
+      "operator": "iskiny",
+      "routes": [],
+      "iskiny": "titus-mt",
+      "liftsTotal": 10,
+      "trailsTotal": 44
+    },
+    {
+      "id": "gore",
+      "name": "Gore",
+      "kind": "resort",
+      "region": "south",
+      "lat": 43.6727,
+      "lon": -74.0062,
+      "top": 3600,
+      "base": 998,
+      "operator": "iskiny",
+      "routes": [],
+      "iskiny": "gore-mt",
+      "liftsTotal": 14,
+      "trailsTotal": 110
+    },
+    {
+      "id": "west",
+      "name": "West Mountain",
+      "kind": "resort",
+      "region": "south",
+      "lat": 43.2895,
+      "lon": -73.7384,
+      "top": 1470,
+      "base": 460,
+      "operator": "iskiny",
+      "routes": [],
+      "iskiny": "west-mountain",
+      "liftsTotal": 5,
+      "trailsTotal": 31
+    },
+    {
+      "id": "oak",
+      "name": "Oak Mountain",
+      "kind": "resort",
+      "region": "south",
+      "lat": 43.5097,
+      "lon": -74.3605,
+      "top": 2400,
+      "base": 1750,
+      "operator": "iskiny",
+      "routes": [],
+      "iskiny": "oak-mountain",
+      "liftsTotal": 4,
+      "trailsTotal": 22
+    },
+    {
+      "id": "mccauley",
+      "name": "McCauley Mountain",
+      "kind": "resort",
+      "region": "south",
+      "lat": 43.6912,
+      "lon": -74.9632,
+      "top": 2333,
+      "base": 1700,
+      "operator": "iskiny",
+      "routes": [],
+      "iskiny": "mccauley-mt",
+      "liftsTotal": 5,
+      "trailsTotal": 21
+    },
+    {
+      "id": "snowy",
+      "name": "Snowy Mountain",
       "kind": "tour",
       "region": "south",
-      "lat": 38.813,
-      "lon": -120.03,
-      "top": 8300,
-      "snotel": "463:CA:SNTL",
-      "note": "US-50 at Echo Summit",
-      "trailhead": 7380,
+      "lat": 43.7006,
+      "lon": -74.3872,
+      "top": 3899,
+      "trailhead": 2000,
       "skinTrack": "sheltered",
-      "routes": [
-        "US-50"
-      ]
-    },
-    {
-      "id": "luther",
-      "name": "Luther Pass",
-      "kind": "tour",
-      "region": "south",
-      "lat": 38.787,
-      "lon": -119.948,
-      "top": 8900,
-      "snotel": "508:CA:SNTL",
-      "note": "CA-89 between Meyers and Hope Valley",
-      "trailhead": 7740,
-      "skinTrack": "sheltered",
-      "routes": [
-        "US-50",
-        "SR-89"
-      ]
-    },
-    {
-      "id": "carson-pass",
-      "name": "Carson Pass / Red Lake Peak",
-      "kind": "tour",
-      "region": "south",
-      "lat": 38.7029,
-      "lon": -119.9714,
-      "top": 10063,
-      "snotel": "1067:CA:SNTL",
-      "note": "CA-88 at Carson Pass",
-      "trailhead": 8574,
-      "skinTrack": "exposed",
-      "routes": [
-        "US-50",
-        "SR-88"
-      ]
+      "note": "From NY-30 near Indian Lake; steep, open summit terrain",
+      "routes": []
     }
   ]
 }

@@ -1,16 +1,18 @@
 // The verdict engine: raw data for one location -> YES/NO, surface call, flags and a rule trace,
 // for today and (from forecast data) tomorrow. Pure function, no I/O.
 import { bands } from "./bands.js";
-import { routeKey } from "./sources/roads.js";
+const routeKey = r => (String(r).match(/\d+/) || [""])[0];  // "I-80" -> "80"
 
 export const RULES = {
-  resortMinBase: 14, tourMinBase: 20,       // in
+  resortMinBase: 14, tourMinBase: 20,       // in (a location's minBase overrides tourMinBase)
+  atlElev: 8500, ntlElev: 7500,             // ft: a summit at or above atlElev counts as above treeline
   powder72: 8, powderMaxHi: 34,             // in / °F at the core elevation
   windGust: 45, exposedElev: 8500,          // gust that wrecks exposed snow; summit elevation counted as exposed
   dustMin: 1, dustMax: 6, thawHi: 40,
   snowLevelBelowFreeze: 1000,               // ft: snow level ≈ freezing level minus this
   minLifts: 2, minTerrainPct: 10,
   vetoDanger: 4,                            // High+ at the tour's top band
+  noAvyText: "SAC hasn't started daily ratings, or the forecast didn't load.",
   resortUpperHoldGust: 50,                  // mph summit gust in ski hours -> upper lifts likely on hold (flag)
   resortWindNo: 60,                         // mph mid-mountain gust in ski hours -> NO
   tourExposedGust: 40,                      // mph summit gust in ski hours -> NO if skin track exposed, flag if sheltered
@@ -96,7 +98,7 @@ export function evaluate(loc, wx, o = {}) {
 }
 
 function verdict(loc, wx, di, o, live) {
-  const R = RULES, B = bands(loc);
+  const R = { ...RULES, ...(o.rules || {}) }, B = bands(loc);
   const cd = wx.core.days, td = wx.top.days, ch = wx.core.hours, th = wx.top.hours;
   const win = cd.slice(0, di + 1), last3 = win.slice(-3), tLast3 = td.slice(Math.max(0, di - 2), di + 1);
   const day = cd[di];
@@ -132,8 +134,14 @@ function verdict(loc, wx, di, o, live) {
   if (st0?.depth != null) {
     const k = st0.elev ? Math.min(R.stationScaleCap, Math.max(1, orog(B.core) / orog(st0.elev))) : 1;
     baseIn = Math.round(st0.depth * k);
-    baseSource = `SNOTEL ${String(st0.triplet || "").split(":")[0]}${st0.elev ? ` at ${ft(st0.elev)} ft, scaled to ${ft(B.core)} ft` : ""} (${st0.date})`;
-  } else { baseIn = Math.round(0.62 * s7); baseSource = "modeled from 7-day snowfall (no station reading)"; }
+    const label = st0.label || `SNOTEL ${String(st0.triplet || "").split(":")[0]}`;
+    baseSource = `${label}${st0.elev ? ` at ${ft(st0.elev)} ft, scaled to ${ft(B.core)} ft` : ""} (${st0.date})`;
+  } else {
+    // No station: Open-Meteo's modeled snow depth at the core band this morning, else a rough snowfall model.
+    const md = ch.depthIn?.[di * 24 + 8];
+    if (md != null) { baseIn = Math.round(md); baseSource = `modeled snow depth at ${ft(B.core)} ft (Open-Meteo; no station here)`; }
+    else { baseIn = Math.round(0.62 * s7); baseSource = "modeled from 7-day snowfall (no station reading)"; }
+  }
   // Resorts make snow; a station can't see that. Use the resort's own base report when it's higher.
   const rb = loc.kind === "resort" ? o.lifts?.reportedBase : null;
   if (rb != null && rb > baseIn) { baseIn = rb; baseSource = `${o.lifts.source} base report (includes snowmaking)`; }
@@ -165,7 +173,7 @@ function verdict(loc, wx, di, o, live) {
   const fail = (t, d, w) => { trace.push({ s: "bad", t, d }); if (yes) why = w; yes = false; };
   const note = (t, d) => trace.push({ s: "note", t, d });
   const ok = (t, d) => trace.push({ s: "ok", t, d });
-  const band = loc.top >= 8500 ? "atl" : loc.top >= 7500 ? "ntl" : "btl";
+  const band = loc.top >= R.atlElev ? "atl" : loc.top >= R.ntlElev ? "ntl" : "btl";
   const bandName = { atl: "above treeline", ntl: "near treeline", btl: "below treeline" }[band];
 
   // Roads (today only)
@@ -177,6 +185,8 @@ function verdict(loc, wx, di, o, live) {
     else if (chains) { note(`Chain control ${chains.s.status} on ${chains.r}`, chains.s.where ? `Near ${chains.s.where}.` : "Carry chains."); flags.push({ kind: "road", text: `Chains on ${chains.r.replace(/^(I|US|SR|NV)-/, "")} (${chains.s.status})` }); }
     else if ((loc.routes || []).length) ok("No chain controls on the approach", (loc.routes || []).join(", "));
   }
+  const tc = o.trailClosed || o.manual?.trailClosed;
+  if (live && tc) { fail("Trail closed", typeof tc === "string" ? tc : "Marked closed in manual status.", "Trail closed"); flags.push({ kind: "road", text: "Trail closed" }); }
   if (live && o.manual?.roadClosed) { fail("Access road closed", o.manual.note || "Marked closed in manual status.", "Road closed"); flags.push({ kind: "road", text: "Road closed" }); }
 
   // Snow line of the latest storm vs. this spot's elevations
@@ -195,10 +205,11 @@ function verdict(loc, wx, di, o, live) {
     if (open === false) fail(live ? "Not open" : "Not open (as of today)", `Source: ${L.source || "unknown"}.`, "Lifts not spinning");
     else if (open == null) fail("Lift status unknown", "Couldn't read lift status this run, so this can't be a YES. Check the resort site.", "Lift status unknown");
     else {
-      const enough = (L.liftsOpen ?? 0) >= R.minLifts || (L.terrainPct ?? 0) >= R.minTerrainPct || (L.manualOpen && L.liftsOpen == null);
+      const minL = loc.minLifts ?? R.minLifts;
+      const enough = (L.liftsOpen ?? 0) >= minL || (L.terrainPct ?? 0) >= R.minTerrainPct || (L.manualOpen && L.liftsOpen == null);
       const lt = L.liftsTotal ? `${L.liftsOpen} of ${L.liftsTotal} lifts` : "Open";
       const tp = L.terrainPct != null ? `, ${L.terrainPct}% of terrain` : "";
-      if (enough) ok(`${lt}${tp}`, `Source: ${L.source}.`); else fail(`${lt}${tp}`, `Needs ${R.minLifts}+ lifts or ${R.minTerrainPct}%+ of terrain.`, "Barely open");
+      if (enough) ok(`${lt}${tp}`, `Source: ${L.source}.`); else fail(`${lt}${tp}`, `Needs ${minL}+ lifts or ${R.minTerrainPct}%+ of terrain.`, "Barely open");
     }
     if (baseIn >= R.resortMinBase) ok(`Base about ${baseIn}"`, `${R.resortMinBase}" or more needed. ${baseSource}.`);
     else fail(`Base about ${baseIn}"`, `${R.resortMinBase}" or more needed. ${baseSource}.`, `Base only ~${baseIn}"`);
@@ -206,10 +217,11 @@ function verdict(loc, wx, di, o, live) {
     else if (wind.top.gust >= R.resortUpperHoldGust) { note(`Summit gusts ${wind.top.gust} mph${wind.top.from ? ` from the ${wind.top.from}` : ""}`, "Expect holds on the upper lifts."); flags.push({ kind: "wind", text: "Upper lifts on hold?" }); quals.push("Upper lifts will probably run on and off with the wind."); }
     else ok(`Ski-hours gusts ${wind.top.gust} mph up top`, "No wind holds expected.");
   } else {
-    if (baseIn >= R.tourMinBase) ok(`Base about ${baseIn}"`, `${R.tourMinBase}" or more needed. ${baseSource}.`);
-    else fail(`Base about ${baseIn}"`, `${R.tourMinBase}" or more needed. ${baseSource}.`, `Base only ~${baseIn}"`);
+    const need = loc.minBase ?? R.tourMinBase;
+    if (baseIn >= need) ok(`Base about ${baseIn}"`, `${need}" or more needed. ${baseSource}.`);
+    else fail(`Base about ${baseIn}"`, `${need}" or more needed. ${baseSource}.`, `Base only ~${baseIn}"`);
     const dl = o.avy?.[band] ?? null;
-    if (dl == null) note("No avalanche rating issued", "SAC hasn't started daily ratings, or the forecast didn't load.");
+    if (dl == null) note("No avalanche rating", R.noAvyText);
     else if (dl >= R.vetoDanger) fail(`Avalanche danger ${DNAME[dl]} ${bandName}`, "High or Extreme is an automatic no.", `${DNAME[dl]} avy danger`);
     else if (dl === 3) note(`Avalanche danger Considerable ${bandName}`, "A go with terrain limits."); else ok(`Avalanche danger ${DNAME[dl]} ${bandName}`, "Within normal touring tolerance.");
     if (!live) note("Avalanche rating is today's", "Tomorrow's forecast isn't out yet.");

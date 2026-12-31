@@ -1,25 +1,21 @@
 // Pulls every source, runs the engine, writes public/data.json. Any single source can fail
 // without killing the build; failures are recorded in data.json and shown on the site.
 import { readFile, writeFile, mkdir, copyFile } from "node:fs/promises";
-import { fetchWeather, TODAY_INDEX } from "./sources/openmeteo.js";
-import { fetchSnowDepth } from "./sources/snotel.js";
-import { fetchAvalanche } from "./sources/avalanche.js";
-import { fetchAvalancheObs } from "./sources/avyobs.js";
-import { fetchRoads } from "./sources/roads.js";
+import { fetchWeather, setTimezone, TODAY_INDEX } from "./sources/openmeteo.js";
 import { fetchLiftStatus } from "./sources/lifts.js";
 import { evaluate } from "./engine.js";
 
 const root = new URL("../", import.meta.url);
 const readJson = async p => JSON.parse(await readFile(new URL(p, root), "utf8"));
 
-export function assemble({ regions, locations, overrides = {}, weather, depths, avy, obs, roads, lifts, issues = [], todayIndex = TODAY_INDEX }) {
+export function assemble({ regions, locations, overrides = {}, weather, depths, avy, obs, roads, lifts, issues = [], todayIndex = TODAY_INDEX, rules = {} }) {
   const noAdapter = [];
   const results = locations.map((loc, i) => {
     const st = depths?.[loc.snotel];
     const station = st ? { depth: st.depth, elev: st.elev ?? null, date: st.date, triplet: loc.snotel } : null;
     const L = lifts?.[i];
     if (L?.errors?.length) (L.errors.every(e => /no lift-status adapter/.test(e)) ? noAdapter : issues).push(L.errors.every(e => /no lift-status adapter/.test(e)) ? loc.name : `${loc.name} lifts: ${L.errors.join("; ")}`);
-    const r = evaluate(loc, weather[loc.id], { today: todayIndex, station, avy, lifts: L, manual: overrides[loc.id] || {}, roads, obs });
+    const r = evaluate(loc, weather[loc.id], { today: todayIndex, station, avy, lifts: L, manual: overrides[loc.id] || {}, roads, obs, rules });
     return { id: loc.id, name: loc.name, kind: loc.kind, region: loc.region, top: loc.top, base: loc.base ?? null, trailhead: loc.trailhead ?? null,
       note: loc.note ?? null, routes: loc.routes || [], skinTrack: loc.skinTrack ?? null, ...r };
   });
@@ -30,7 +26,8 @@ export function assemble({ regions, locations, overrides = {}, weather, depths, 
 // Last good weather is kept in .cache/ (persisted between runs by actions/cache). If Open-Meteo doesn't
 // answer, reuse it when it's under 6 hours old and from the same local day, so the rest still updates.
 const CACHE = new URL(".cache/weather.json", root);
-const laDate = (d = new Date()) => new Intl.DateTimeFormat("en-CA", { timeZone: "America/Los_Angeles" }).format(d);
+let TZ = "America/New_York";
+const laDate = (d = new Date()) => new Intl.DateTimeFormat("en-CA", { timeZone: TZ }).format(d);
 export async function withWeatherCache(weather, issues, { maxAgeH = 6, now = new Date(), path = CACHE } = {}) {
   if (weather) {
     await mkdir(new URL(".", path), { recursive: true });
@@ -54,23 +51,21 @@ export async function withWeatherCache(weather, issues, { maxAgeH = 6, now = new
 export async function build() {
   const { regions, locations } = await readJson("config/locations.json");
   const { overrides = {} } = await readJson("config/manual-status.json");
+  const region = await readJson("config/region.json");
+  TZ = region.timezone; setTimezone(region.timezone);
   const issues = [];
   const settle = async (label, p) => { try { return await p; } catch (e) { issues.push(`${label}: ${e.message}`); return null; } };
 
-  let [weather, depths, avy, obs, roads, ...lifts] = await Promise.all([
+  // No SNOTEL, avalanche center or chain controls in the Adirondacks: weather (incl. modeled snow depth) and resort status only.
+  let [weather, ...lifts] = await Promise.all([
     settle("Open-Meteo", fetchWeather(locations)),
-    settle("SNOTEL", fetchSnowDepth(locations)),
-    settle("Sierra Avalanche Center forecast", fetchAvalanche()),
-    process.env.SAC_OBS === "1" ? settle("SAC observations", fetchAvalancheObs()) : Promise.resolve(null),
-    settle("Caltrans road status", fetchRoads()),
     ...locations.map(l => fetchLiftStatus(l, overrides[l.id]).catch(e => ({ errors: [e.message] })))
   ]);
   weather = await withWeatherCache(weather, issues);
   if (!weather) throw new Error(`Weather is required and failed, and there's no recent cached copy. ${issues.join("; ")}`);
-  if (process.env.SAC_OBS !== "1") issues.push("Recent-avalanche flags are off: the avalanche.org observations API requires a login.");
-  if (!process.env.NV511_KEY) issues.push("NV-431 (Mt. Rose Hwy) road status is off. Set NV511_KEY to enable it.");
+  const depths = null, avy = null, obs = null, roads = null;
 
-  const out = assemble({ regions, locations, overrides, weather, depths, avy, obs, roads, lifts, issues });
+  const out = assemble({ regions, locations, overrides, weather, depths, avy, obs, roads, lifts, issues, rules: region.rules });
   await mkdir(new URL("public/", root), { recursive: true });
   await writeFile(new URL("public/data.json", root), JSON.stringify(out));
   for (const f of ["index.html", "app.js"]) await copyFile(new URL(`site/${f}`, root), new URL(`public/${f}`, root));

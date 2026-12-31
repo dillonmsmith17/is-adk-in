@@ -9,7 +9,9 @@ export const FORECAST_DAYS = 6; // includes today
 export const TODAY_INDEX = PAST_DAYS;
 
 const DAILY = ["snowfall_sum", "rain_sum", "temperature_2m_max", "temperature_2m_min", "wind_gusts_10m_max"];
-const HOURLY = ["temperature_2m", "precipitation", "rain", "snowfall", "freezing_level_height", "wind_speed_10m", "wind_gusts_10m", "wind_direction_10m"];
+const HOURLY = ["temperature_2m", "precipitation", "rain", "snowfall", "freezing_level_height", "wind_speed_10m", "wind_gusts_10m", "wind_direction_10m", "snow_depth"];
+let TZ = "America/Los_Angeles";
+export const setTimezone = tz => { TZ = tz; };
 
 // Points: [loc0 core, loc0 top, loc1 core, loc1 top, ...]
 export function points(locs) {
@@ -27,7 +29,7 @@ export function buildUrl(locs) {
     temperature_unit: "fahrenheit",
     wind_speed_unit: "mph",
     precipitation_unit: "inch",
-    timezone: "America/Los_Angeles",
+    timezone: TZ,
     past_days: String(PAST_DAYS),
     forecast_days: String(FORECAST_DAYS)
   });
@@ -55,6 +57,7 @@ function one(r) {
       rain: h.rain.map(v => toIn(v, hu.rain)),
       snow: h.snowfall.map(v => toIn(v, hu.snowfall)),
       freezeFt: h.freezing_level_height.map(v => toFt(v, hu.freezing_level_height)),
+      depthIn: (h.snow_depth || []).map(v => v == null ? null : hu.snow_depth === "ft" ? v * 12 : hu.snow_depth === "cm" ? v / 2.54 : /inch/.test(hu.snow_depth || "") ? v : v * 39.37),
       speed: h.wind_speed_10m, gust: h.wind_gusts_10m, dir: h.wind_direction_10m
     }
   };

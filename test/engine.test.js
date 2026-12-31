@@ -3,14 +3,11 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { evaluate, aspectsFor, vectorMeanDir } from "../src/engine.js";
 import { bands } from "../src/bands.js";
-import { parse as parseSnotel, parseStations } from "../src/sources/snotel.js";
-import { parseForecast } from "../src/sources/avalanche.js";
-import { parseObservations } from "../src/sources/avyobs.js";
-import { parseChainControls, parseClosures, mergeRoads } from "../src/sources/roads.js";
-import { parseVail, applyManual } from "../src/sources/lifts.js";
+import { applyManual } from "../src/sources/lifts.js";
 import * as F from "./fixture.js";
 
-const { locations } = JSON.parse(readFileSync(new URL("../config/locations.json", import.meta.url)));
+// The shared engine logic is tested against the Tahoe setup it was built on (default RULES, Tahoe elevations).
+const { locations } = JSON.parse(readFileSync(new URL("./tahoe-locations.json", import.meta.url)));
 const loc = id => locations.find(l => l.id === id);
 const run = (id, extra = {}) => { const l = loc(id); return evaluate(l, F.wx(l), { ...F.opts(l), ...extra }); };
 // Deep-copy a location's weather and edit today's ski-hours gusts.
@@ -110,87 +107,3 @@ test("resort gates: closed, barely open, groomers only", () => {
 });
 
 /* ---- parsers ---- */
-test("SNOTEL data and station parsers", () => {
-  const d = parseSnotel([{ stationTriplet: "652:NV:SNTL", data: [{ stationElement: { elementCode: "SNWD" }, values: [{ date: "2026-11-10", value: 22 }, { date: "2026-11-11", value: null }] }] }]);
-  assert.deepEqual(d["652:NV:SNTL"], { depth: 22, date: "2026-11-10" });
-  assert.equal(parseStations([{ stationTriplet: "652:NV:SNTL", elevation: 8801 }])["652:NV:SNTL"].elev, 8801);
-});
-
-test("avalanche forecast parser maps bands and summarizes aspects", () => {
-  const a = parseForecast({ danger: [{ valid_day: "current", upper: 3, middle: 2, lower: 1 }], forecast_avalanche_problems: [{ name: "Wind Slab", location: ["north upper", "northeast upper", "east middle"] }] });
-  assert.equal(a.atl, 3);
-  assert.equal(a.problems[0].where, "N–NE–E · above treeline, near treeline");
-});
-
-test("avalanche observation parser keeps only reported avalanches", () => {
-  const o = parseObservations([{ id: 1, start_date: "2026-11-10", location_point: { lat: 39.37, lng: -120.35 }, avalanches: [{ trigger: "Skier" }] }, { id: 2, start_date: "2026-11-10", location_point: { lat: 39, lng: -120 }, avalanches: [] }]);
-  assert.equal(o.length, 1); assert.equal(o[0].trigger, "Skier");
-});
-
-test("road parsers find chain controls and full closures", () => {
-  const cc = parseChainControls({ data: [{ cc: { route: "80", location: { locationName: "Kingvale" }, statusData: { status: "R2" } } }, { cc: { route: "50", statusData: { status: "R0" } } }] });
-  assert.equal(cc["80"].status, "R2");
-  const now = new Date("2026-11-13T22:00:00-08:00"), ep = d => String(new Date(d).getTime() / 1000);
-  const mk = (facility, type, lat, route, from, to) => ({ lcs: { location: { begin: { beginRoute: route, beginLatitude: String(lat), beginLongitude: "-120.3", beginLocationName: "Donner Lake Interchange" } },
-    closure: { facility, typeOfClosure: type, closureTimestamp: { closureStartEpoch: ep(from), closureEndEpoch: ep(to), isClosureEndIndefinite: "false" } } } });
-  const live = ["2026-11-13T20:00:00-08:00", "2026-11-14T05:00:00-08:00"];
-  const cl = parseClosures({ data: [mk("Freeway", "Full", 39.32, "I-80", ...live), mk("On Ramp", "Full", 39.32, "SR-89", ...live), mk("Freeway", "Lane", 39.32, "US-50", ...live),
-    mk("Freeway", "Full", 38.55 - 0.1, "SR-88", ...live), mk("Conventional Hwy", "Full", 39.0, "SR-28", "2026-11-14T20:00:00-08:00", "2026-11-15T05:00:00-08:00")] }, now);
-  assert.deepEqual(Object.keys(cl), ["80"]);
-  assert.equal(mergeRoads(cc, { "80": { status: "R1" } })["80"].status, "R2");
-});
-
-test("Vail lift parser", () => {
-  const v = parseVail(`<script>FR.TerrainStatusFeed = {"Lifts":[{"Status":1},{"Status":0}],"GroomingAreas":[{"Runs":[{"IsOpen":true,"IsGroomed":true},{"IsOpen":false}]}]};</script>`);
-  assert.equal(v.terrainPct, 50); assert.equal(v.groomersOnly, true);
-  assert.equal(applyManual(v, { open: false }).manualOpen, false);
-});
-
-test("chain-control parser reads status from a sibling object of the route", () => {
-  const j = { data: [
-    { cc: { location: { route: "I-80", locationName: "Kingvale" }, statusData: { status: "R2" } } },
-    { cc: { location: { route: "US-50", locationName: "Echo Summit" }, statusData: { status: "R0" } } }
-  ] };
-  const r = parseChainControls(j);
-  assert.equal(r["80"].status, "R2"); assert.equal(r["80"].where, "Kingvale"); assert.equal(r["50"].status, "R0");
-});
-
-test("empty Vail feed means not open for the season", () => {
-  const v = parseVail(`<script>FR.TerrainStatusFeed = {"Date":"x","IsSuccessful":true,"Lifts":[],"GroomingAreas":[]};</script>`);
-  assert.equal(v.liftsOpen, 0); assert.equal(v.notOpenYet, true);
-  assert.equal(run("kirkwood", { lifts: v }).why, "Lifts not spinning");
-  assert.throws(() => parseVail(`<script>FR.TerrainStatusFeed = {"IsSuccessful":false,"ErrorDetails":"down","Lifts":[]};</script>`), /reported an error/);
-});
-
-test("Alterra parser splits Palisades sides by mountain area and counts lifts and terrain", async () => {
-  const { parseAlterra } = await import("../src/sources/lifts.js");
-  const lift = (n, s) => ({ Name: n, StatusEnglish: s });
-  const trail = (n, s, g) => ({ Name: n, StatusEnglish: s, Grooming: g ? "Yes" : "No" });
-  const feed = { Resorts: [{ Name: "Palisades Tahoe", MountainAreas: [
-    { Name: "Palisades", Lifts: [lift("KT-22", "open"), lift("Siberia", "wind_hold"), lift("Funitel", "open")], Trails: [trail("Mountain Run", "open", "Groomed"), trail("West Face", "closed", "")] },
-    { Name: "Alpine", Lifts: [lift("Summit Six", "closed"), lift("Roundhouse", "closed")], Trails: [trail("Promised Land", "closed", "")] }
-  ] }] };
-  const o = parseAlterra(feed, ["Palisades"]), a = parseAlterra(feed, ["Alpine"]);
-  assert.equal(o.liftsOpen, 2); assert.equal(o.liftsHold, 1); assert.equal(o.liftsTotal, 3); assert.equal(o.terrainPct, 50); assert.equal(o.groomersOnly, true);
-  assert.equal(a.liftsOpen, 0); assert.equal(a.liftsTotal, 2);
-  assert.equal(parseAlterra(feed, null).liftsTotal, 5);
-  assert.throws(() => parseAlterra(feed, ["Nope"]), /none of the configured areas/);
-  assert.equal(parseAlterra({ Resorts: [{ Name: "X", MountainAreas: [{ Name: "M", Lifts: [lift("A", "closed_for_season")] }] }] }, null).liftsOpen, 0);
-});
-
-test("rest-area closures and lifted closures don't close the road", () => {
-  const now = new Date("2026-11-17T12:00:00-08:00"), ep = d => String(new Date(d).getTime() / 1000);
-  const mk = (facility, lifted = "false") => ({ lcs: { location: { begin: { beginRoute: "I-80", beginLatitude: "39.33", beginLongitude: "-120.33", beginLocationName: "Donner Summit Rest Area" } },
-    closure: { facility, typeOfClosure: "Full", code1098: { isCode1098: lifted }, closureTimestamp: { closureStartEpoch: ep("2026-11-16T02:30:00-08:00"), closureEndEpoch: "", isClosureEndIndefinite: "true" } } } });
-  assert.deepEqual(parseClosures({ data: [mk("Rest Area"), mk("Vista Point")] }, now), {});
-  assert.deepEqual(parseClosures({ data: [mk("Freeway", "true")] }, now), {});
-  assert.equal(parseClosures({ data: [mk("Freeway")] }, now)["80"].status, "CLOSED");
-});
-
-test("avalanche problem text keeps whole sentences instead of cutting mid-sentence", async () => {
-  const { wholeSentences } = await import("../src/sources/avalanche.js");
-  const t = "Wind slabs formed on leeward slopes. They are most likely near ridgelines above treeline. Expect them to stay reactive through Tuesday.";
-  assert.equal(wholeSentences(t, 500), t);
-  assert.equal(wholeSentences(t, 100), "Wind slabs formed on leeward slopes. They are most likely near ridgelines above treeline.");
-  assert.ok(!/[a-z]$/.test(wholeSentences(t, 60)));
-});
