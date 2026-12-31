@@ -7,6 +7,7 @@ const dColor = n => (n ? `var(--d${n})` : "var(--line)");
 const ftf = n => n == null ? "–" : (Math.round(n / 100) * 100).toLocaleString("en-US");
 const MONO = "DM Mono, monospace", SANS = "Figtree, sans-serif";
 let DATA = null, BYID = {}, filter = "all";
+let near = false; try { near = localStorage.getItem("adk-near") === "1"; } catch (e) {}
 try { filter = localStorage.getItem("ti-filter") || "all"; } catch (e) {}
 
 const dayLabel = iso => { const d = new Date(iso + "T12:00:00"); return ["Su", "M", "Tu", "W", "Th", "F", "Sa"][d.getDay()] + " " + d.getDate(); };
@@ -28,10 +29,10 @@ const WAVE = `<svg class="wave" viewBox="0 0 240 10" preserveAspectRatio="none" 
 
 /* ---------------- Home ---------------- */
 function home() {
-  const all = DATA.locations, inCount = all.filter(d => d.yes).length;
+  const pool = near ? DATA.locations.filter(d => d.near) : DATA.locations, all = pool, inCount = all.filter(d => d.yes).length;
   const tmrIn = all.filter(d => d.tomorrow?.yes).length;
   const tmrName = all[0]?.tomorrow?.date ? dayName(all[0].tomorrow.date) : "Tomorrow";
-  const shown = all.filter(d => filter === "all" || d.kind === filter);
+  const shown = pool.filter(d => filter === "all" || d.kind === filter);
   const groups = DATA.regions.map(R => {
     const items = shown.filter(d => d.region === R.id); if (!items.length) return "";
     return `<section class="region"><div class="region-head"><h2>${esc(R.name)}</h2><span class="count">${items.filter(d => d.yes).length} of ${items.length} in</span></div>${WAVE}<div class="grid">${items.map(tile).join("")}</div></section>`;
@@ -46,10 +47,12 @@ function home() {
   </header>
   <div class="controls" role="group" aria-label="Filter">
     ${[["all", "Everything"], ["resort", "Resorts"], ["tour", "Touring"]].map(([k, l]) => `<button class="chip" id="f-${k}" data-f="${k}" aria-pressed="${filter === k}">${l}</button>`).join("")}
+    <button class="chip" id="f-near" aria-pressed="${near}">Near Schenectady</button>
   </div>
   ${groups}
-  <footer><span class="sig">Adirondack Park · 46 High Peaks · 6 million acres</span><span>YES means it's worth the trip today. Built from Open-Meteo weather and modeled snow depth, the iSkiNY ski area report and DEC backcountry notices. No avalanche center covers the Adirondacks: slides and summit snowfields do slide, so check DEC's backcountry page and make your own call.</span></footer>`;
+  <footer><span class="sig">Adirondack Park · 46 High Peaks · 6 million acres</span><span>YES means it's worth the trip today. Built from Open-Meteo weather and modeled snow depth, ski area reports and DEC's weekly Adirondack notices. No avalanche center covers this area: slides and summit snowfields do slide, so make your own call.</span></footer>`;
   app.querySelectorAll("[data-f]").forEach(b => b.onclick = () => { filter = b.dataset.f; try { localStorage.setItem("ti-filter", filter); } catch (e) {} home(); });
+  document.getElementById("f-near").onclick = () => { near = !near; try { localStorage.setItem("adk-near", near ? "1" : ""); } catch (e) {} if (location.hash === "#near") history.replaceState(null, "", location.pathname); home(); };
   app.querySelectorAll(".tile").forEach(t => t.onclick = () => { location.hash = t.dataset.id; });
 }
 
@@ -207,15 +210,16 @@ function detail(d) {
       ${recentObs ? `<div class="alert">Avalanche reported nearby in the last 3 days. <a href="${esc(recentObs.link)}" target="_blank" rel="noopener">See the observation</a></div>` : ""}
       ${A ? `<div class="bands">${[["atl", "Above treeline"], ["ntl", "Near treeline"], ["btl", "Below treeline"]].map(([k, l]) => `<div class="band"><span>${l}</span><i style="background:${dColor(A[k])}"></i><span><b>${A[k] ? `${A[k]} · ${DNAME[A[k]]}` : "No rating"}</b>${k === d.band ? ' <span class="label">· tops out here</span>' : ""}</span></div>`).join("")}</div>
       <div class="problems">${A.problems.map(p => `<div><b>${esc(p.name)}</b>${p.where ? ` · ${esc(p.where)}` : ""}${p.detail ? `<br><span style="color:var(--muted)">${esc(p.detail)}</span>` : ""}</div>`).join("")}</div>
-      <a href="${esc(A.link)}" target="_blank" rel="noopener">Read the full forecast</a>` : `${D?.advisory && d.dec === "highpeaks" ? `<div class="alert">${esc(D.advisory)}</div>` : ""}${D?.avalanche?.level && d.dec === "highpeaks" ? `<div class="big-line">${DNAME[D.avalanche.level]}</div><div>${esc(D.avalanche.text)}</div><div class="foot">DEC notice, ${esc(D.date)}. DEC posts weekly, so conditions may have changed.</div>` : ""}<div>No avalanche center covers the Adirondacks, so there's no daily danger rating. Slides, summit snowfields and wind-loaded gullies do avalanche, especially during and right after big storms and in thaws.</div>
+      <a href="${esc(A.link)}" target="_blank" rel="noopener">Read the full forecast</a>` : `${D?.advisory && d.dec === "highpeaks" ? `<div class="alert">${esc(D.advisory)}</div>` : ""}${D?.avalanche?.level && d.dec === "highpeaks" ? `<div class="big-line">${DNAME[D.avalanche.level]}</div><div>${esc(D.avalanche.text)}</div><div class="foot">DEC notice, ${esc(D.date)}. DEC posts weekly, so conditions may have changed.</div>` : ""}<div>No avalanche center covers ${d.dec ? "the Adirondacks" : "this area"}, so there's no daily danger rating. Slides, summit snowfields and wind-loaded gullies do avalanche, especially during and right after big storms and in thaws.</div>
       <div>Loaded on <b>${w.loaded.join("–") || "–"}</b> aspects from three days of ${esc(w.loadFrom || "variable")} wind.</div>
-      <a href="https://dec.ny.gov/things-to-do/hiking/adirondack-backcountry/backcountry-information-for-adirondack-park" target="_blank" rel="noopener">DEC Adirondack backcountry information</a>`}
+      ${d.dec ? `<a href="https://dec.ny.gov/things-to-do/hiking/adirondack-backcountry/backcountry-information-for-adirondack-park" target="_blank" rel="noopener">DEC Adirondack backcountry information</a>` : ""}`}
     </div>` : "";
 
   const L = d.lifts;
   const lifts = d.kind === "resort" ? `
-    <div class="panel"><h3>Lifts & terrain</h3>
-      <div class="stats">
+    <div class="panel"><h3>${d.nordic ? "Trails" : "Lifts & terrain"}</h3>
+      ${d.nordic ? `<div class="big-line">${L?.manualOpen ? `Open${L.trailsOpen ? `, ${L.trailsOpen} trails` : ""}` : "Not open"}</div>` : ""}
+      <div class="stats"${d.nordic ? " hidden" : ""}>
         <div class="stat"><span class="label">Lifts</span><span class="v">${L?.liftsTotal ? `${L.liftsOpen}<small>/${L.liftsTotal}</small>` : "–"}</span></div>
         <div class="stat"><span class="label">Terrain</span><span class="v">${L?.terrainPct != null ? `${L.terrainPct}<small>%</small>` : "–"}</span></div>
       </div>
@@ -227,7 +231,7 @@ function detail(d) {
   app.innerHTML = `
   <button class="back" id="back">← All of the Dacks</button>
   <div class="d-head">
-    <div style="min-width:0"><div class="label">${d.kind === "resort" ? "Resort" : "Touring"} · ${esc(region)}</div><h1>${esc(d.name)}</h1><div class="sub">${elev}${d.note ? ` · ${esc(d.note)}` : ""}</div></div>
+    <div style="min-width:0"><div class="label">${d.nordic ? "Nordic center" : d.kind === "resort" ? "Resort" : "Touring"} · ${esc(region)}</div><h1>${esc(d.name)}</h1><div class="sub">${elev}${d.note ? ` · ${esc(d.note)}` : ""}</div></div>
     <div class="badge ${d.yes ? "yes" : "no"}">${d.yes ? "YES" : "NO"}</div>
   </div>
   <div class="qual">${esc(d.qual)}</div>
@@ -264,6 +268,7 @@ function detail(d) {
 function route() {
   if (!DATA) return;
   const id = location.hash.replace("#", "");
+  if (id === "near") near = true;
   BYID[id] ? detail(BYID[id]) : home();
 }
 window.addEventListener("hashchange", route);

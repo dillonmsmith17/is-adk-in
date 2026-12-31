@@ -18,7 +18,7 @@ export function assemble({ regions, locations, overrides = {}, weather, depths, 
     if (L?.errors?.length) (L.errors.every(e => /no lift-status adapter/.test(e)) ? noAdapter : issues).push(L.errors.every(e => /no lift-status adapter/.test(e)) ? loc.name : `${loc.name} lifts: ${L.errors.join("; ")}`);
     const r = evaluate(loc, weather[loc.id], { today: todayIndex, station, avy, dec, lifts: L, manual: overrides[loc.id] || {}, roads, obs, rules });
     return { id: loc.id, name: loc.name, kind: loc.kind, region: loc.region, top: loc.top, base: loc.base ?? null, trailhead: loc.trailhead ?? null,
-      note: loc.note ?? null, dec: loc.dec ?? null, routes: loc.routes || [], skinTrack: loc.skinTrack ?? null, ...r };
+      note: loc.note ?? null, dec: loc.dec ?? null, near: !!loc.near, nordic: !!loc.nordic, routes: loc.routes || [], skinTrack: loc.skinTrack ?? null, ...r };
   });
   if (noAdapter.length) issues.push(`No automatic lift status yet for ${noAdapter.join(", ")}. Verdicts there use snow and wind only.`);
   return { generatedAt: new Date().toISOString(), todayIndex, regions, avalanche: avy, dec: dec && { date: dec.date, stake: dec.stake, avalanche: dec.avalanche, advisory: dec.advisory }, roads: roads || null, issues, locations: results };

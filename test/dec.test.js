@@ -37,7 +37,7 @@ test("Considerable is a NO in avalanche terrain, today and tomorrow, with a fron
 });
 test("the stay-out advisory also stops Marcy Dam, but not front-country trails", () => {
   assert.equal(run("marcy-dam", dec).yes, false);
-  assert.ok(!run("jackrabbit", dec).trace.some(t => /staying out/.test(t.t)));
+  assert.ok(!run("jackrabbit", dec).trace.some(t => t.s === "bad" && /staying out/.test(t.t)));
 });
 test("no DEC page, or an old one, is never a YES in avalanche terrain", () => {
   assert.equal(run("bennies", null).yes, false);
@@ -54,3 +54,9 @@ test("a storm with a freezing level at the ground never shows a negative rain li
   const r = evaluate(l, w, { today: 6, rules });
   assert.ok(r.snowLine.line >= 0); assert.equal(r.snowLine.hit, "none"); assert.ok(!r.trace.some(t => /-1,?000/.test(t.d)));
 });
+test("easy-access corridor trails carry the advisory as a flag, remote ones are a NO", () => {
+  assert.ok(run("boreas", dec).trace.some(t => t.s === "bad" && /staying out/.test(t.t)));
+  const r = run("santanoni", dec); assert.ok(!r.trace.some(t => t.s === "bad" && /staying out/.test(t.t))); assert.ok(r.flags.some(f => /DEC/.test(f.text)));
+  assert.ok(r.trace.some(t => /over-the-snow travel only/.test(t.d)));
+});
+test("an unplowed road closed to cars is not a closed ski trail", () => assert.equal(noticesFor(loc("boreas"), dec).closed, null));

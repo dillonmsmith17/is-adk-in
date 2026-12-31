@@ -4,8 +4,10 @@
     "core = optional [lo, hi] band where most of the skiing happens; default 25-85% of resort vertical, or 30-100% of a tour's vertical.",
     "minBase = optional base (in) a tour needs; trail tours ski on about a foot, slides need far more. Default is rules.tourMinBase.",
     "skinTrack = 'sheltered' or 'exposed'.",
-    "operator 'iskiny' reads the resort's card (iskiny = its slug) on the iSkiNY Adirondack snow report. liftsTotal/trailsTotal are approximate published totals; iSkiNY only reports what's open. minLifts overrides the 2-lift minimum for one-lift hills.",
-    "dec = 'highpeaks' (DEC's stake, avalanche wording and hazard advisory apply) or 'adk' (trail notices only). avyTerrain = true means Considerable or higher is a NO. decTrails = trail names to look for in DEC notices."
+    "operator picks the lift-status source. 'iskiny' = the resort's card (iskiny = slug) on an iSkiNY regional page (iskinyPage, default adirondacks-region), with approximate liftsTotal/trailsTotal. 'skivermont' (skivt = the name on the page), 'jiminy', 'berkshireeast', 'butternut' and 'bousquet' read src/sources/regional.js. minLifts overrides the 2-lift minimum for small hills.",
+    "dec = 'highpeaks' (DEC's stake, avalanche wording and hazard advisory apply) or 'adk' (trail notices only). avyTerrain = true means Considerable or higher is a NO. decTrails = trail names to look for in DEC notices.",
+    "near = true puts a spot under the 'Near Schenectady' filter (roughly a 2-hour drive).",
+    "remote = true: a DEC stay-out advisory is a NO (always the case for dec 'highpeaks'). nordic = true: a groomed cross-country center, judged on trails and snow rather than lifts."
   ],
   "regions": [
     {
@@ -21,8 +23,28 @@
       "name": "Northern ADK"
     },
     {
+      "id": "corridor",
+      "name": "I-87 & 9N"
+    },
+    {
       "id": "south",
       "name": "Southern ADK"
+    },
+    {
+      "id": "capital",
+      "name": "Capital Region & Mohawk"
+    },
+    {
+      "id": "catskills",
+      "name": "Catskills"
+    },
+    {
+      "id": "berkshires",
+      "name": "Berkshires & Taconics"
+    },
+    {
+      "id": "vermont",
+      "name": "Southern Vermont"
     }
   ],
   "locations": [
@@ -54,6 +76,26 @@
       "routes": [],
       "iskiny": "mt-pisgah-recreation-center",
       "minLifts": 1
+    },
+    {
+      "id": "van-ho",
+      "name": "Mt. Van Ho XC",
+      "kind": "resort",
+      "nordic": true,
+      "region": "placid",
+      "lat": 44.215,
+      "lon": -73.92,
+      "top": 2500,
+      "base": 2000,
+      "core": [
+        2000,
+        2300
+      ],
+      "operator": "iskiny",
+      "iskiny": "mt-van-hoevenberg-xc",
+      "minBase": 6,
+      "note": "Groomed Nordic trails at Mt. Van Hoevenberg, off Route 73",
+      "routes": []
     },
     {
       "id": "marcy-dam",
@@ -176,7 +218,8 @@
       "dec": "adk",
       "avyTerrain": false,
       "decTrails": [
-        "Jackrabbit"
+        "Jackrabbit",
+        "Jack Rabbit Trail"
       ],
       "routes": []
     },
@@ -198,7 +241,8 @@
         "Phelps Trail",
         "Orebed"
       ],
-      "routes": []
+      "routes": [],
+      "near": true
     },
     {
       "id": "bennies",
@@ -217,7 +261,8 @@
         "Bennies",
         "Wolfjaw"
       ],
-      "routes": []
+      "routes": [],
+      "near": true
     },
     {
       "id": "dix",
@@ -237,7 +282,8 @@
         "Dix Mountain Trail",
         "Beckhorn"
       ],
-      "routes": []
+      "routes": [],
+      "near": true
     },
     {
       "id": "titus",
@@ -255,6 +301,180 @@
       "trailsTotal": 44
     },
     {
+      "id": "west",
+      "name": "West Mountain",
+      "kind": "resort",
+      "region": "corridor",
+      "lat": 43.2895,
+      "lon": -73.7384,
+      "top": 1470,
+      "base": 460,
+      "operator": "iskiny",
+      "routes": [],
+      "iskiny": "west-mountain",
+      "liftsTotal": 5,
+      "trailsTotal": 31,
+      "near": true
+    },
+    {
+      "id": "hoffman-notch",
+      "name": "Hoffman Notch",
+      "kind": "tour",
+      "region": "corridor",
+      "lat": 43.86,
+      "lon": -73.87,
+      "top": 1760,
+      "trailhead": 1250,
+      "skinTrack": "sheltered",
+      "note": "Through-ski from Loch Muller to Blue Ridge Road; needs a shuttle",
+      "routes": [],
+      "near": true,
+      "core": [
+        1250,
+        1760
+      ],
+      "minBase": 14,
+      "avyTerrain": false,
+      "dec": "adk",
+      "decTrails": [
+        "Hoffman Notch Trail",
+        "Notch Brook"
+      ],
+      "remote": true
+    },
+    {
+      "id": "saratoga-spa",
+      "name": "Saratoga Spa Park",
+      "kind": "tour",
+      "region": "corridor",
+      "lat": 43.05,
+      "lon": -73.8,
+      "top": 350,
+      "trailhead": 250,
+      "skinTrack": "sheltered",
+      "note": "State park cross-country trails off Route 9 and Northway Exit 13N",
+      "routes": [],
+      "near": true,
+      "avyTerrain": false,
+      "core": [
+        250,
+        350
+      ],
+      "minBase": 6
+    },
+    {
+      "id": "prospect-mtn",
+      "name": "Prospect Mountain",
+      "kind": "tour",
+      "region": "corridor",
+      "lat": 43.4246,
+      "lon": -73.7458,
+      "top": 2020,
+      "trailhead": 380,
+      "skinTrack": "sheltered",
+      "note": "Veterans Memorial Highway above Lake George Village, unplowed in winter; snowmobiles use it too",
+      "routes": [],
+      "near": true,
+      "avyTerrain": false,
+      "minBase": 6,
+      "dec": "adk",
+      "decTrails": [
+        "Prospect Mountain"
+      ]
+    },
+    {
+      "id": "boreas",
+      "name": "Boreas Ponds",
+      "kind": "tour",
+      "region": "corridor",
+      "lat": 43.975,
+      "lon": -73.9,
+      "top": 2000,
+      "trailhead": 1750,
+      "skinTrack": "sheltered",
+      "note": "Unplowed Gulf Brook Road, about 7 miles each way, from Blue Ridge Road west of Exit 29",
+      "routes": [],
+      "near": true,
+      "avyTerrain": false,
+      "core": [
+        1750,
+        2000
+      ],
+      "minBase": 8,
+      "remote": true,
+      "dec": "adk",
+      "decTrails": [
+        "Boreas Ponds Trail"
+      ]
+    },
+    {
+      "id": "santanoni",
+      "name": "Camp Santanoni",
+      "kind": "tour",
+      "region": "corridor",
+      "lat": 44.0,
+      "lon": -74.13,
+      "top": 1970,
+      "trailhead": 1620,
+      "skinTrack": "sheltered",
+      "note": "Carriage road from the Newcomb gatehouse, about 10 miles round trip, west of Exit 29",
+      "routes": [],
+      "near": true,
+      "avyTerrain": false,
+      "core": [
+        1620,
+        1970
+      ],
+      "minBase": 6,
+      "dec": "adk",
+      "decTrails": [
+        "Newcomb Lake Road to Camp Santanoni"
+      ]
+    },
+    {
+      "id": "owl-head",
+      "name": "Owl Head Lookout",
+      "kind": "tour",
+      "region": "corridor",
+      "lat": 44.187,
+      "lon": -73.677,
+      "top": 2530,
+      "trailhead": 1300,
+      "skinTrack": "sheltered",
+      "note": "North Trail to Giant, from Route 9N between Keene and Elizabethtown; a challenging ski",
+      "routes": [],
+      "near": true,
+      "avyTerrain": false,
+      "minBase": 18,
+      "dec": "adk",
+      "decTrails": [
+        "Owl Head",
+        "Owls Head"
+      ],
+      "remote": true
+    },
+    {
+      "id": "poke-o",
+      "name": "Poke-O-Moonshine",
+      "kind": "tour",
+      "region": "corridor",
+      "lat": 44.3892,
+      "lon": -73.5074,
+      "top": 2170,
+      "trailhead": 750,
+      "skinTrack": "sheltered",
+      "note": "Observer's Trail from Route 9 near Exit 33",
+      "routes": [],
+      "near": true,
+      "avyTerrain": false,
+      "minBase": 16,
+      "dec": "adk",
+      "decTrails": [
+        "Poke-O",
+        "Poke O"
+      ]
+    },
+    {
       "id": "gore",
       "name": "Gore",
       "kind": "resort",
@@ -267,22 +487,8 @@
       "routes": [],
       "iskiny": "gore-mt",
       "liftsTotal": 14,
-      "trailsTotal": 110
-    },
-    {
-      "id": "west",
-      "name": "West Mountain",
-      "kind": "resort",
-      "region": "south",
-      "lat": 43.2895,
-      "lon": -73.7384,
-      "top": 1470,
-      "base": 460,
-      "operator": "iskiny",
-      "routes": [],
-      "iskiny": "west-mountain",
-      "liftsTotal": 5,
-      "trailsTotal": 31
+      "trailsTotal": 110,
+      "near": true
     },
     {
       "id": "oak",
@@ -297,7 +503,8 @@
       "routes": [],
       "iskiny": "oak-mountain",
       "liftsTotal": 4,
-      "trailsTotal": 22
+      "trailsTotal": 22,
+      "near": true
     },
     {
       "id": "mccauley",
@@ -312,7 +519,29 @@
       "routes": [],
       "iskiny": "mccauley-mt",
       "liftsTotal": 5,
-      "trailsTotal": 21
+      "trailsTotal": 21,
+      "near": true
+    },
+    {
+      "id": "lapland",
+      "name": "Lapland Lake XC",
+      "kind": "resort",
+      "nordic": true,
+      "region": "south",
+      "lat": 43.235,
+      "lon": -74.235,
+      "top": 1700,
+      "base": 1450,
+      "core": [
+        1450,
+        1650
+      ],
+      "operator": "iskiny",
+      "iskiny": "lapland-lake-nordic-vacation-center",
+      "minBase": 6,
+      "note": "Groomed Nordic trails near Northville",
+      "routes": [],
+      "near": true
     },
     {
       "id": "snowy",
@@ -330,7 +559,378 @@
       "decTrails": [
         "Snowy Mountain"
       ],
-      "routes": []
+      "routes": [],
+      "near": true
+    },
+    {
+      "id": "raymond-brook",
+      "name": "Raymond Brook",
+      "kind": "tour",
+      "region": "south",
+      "lat": 43.69,
+      "lon": -74.035,
+      "top": 2100,
+      "trailhead": 1060,
+      "skinTrack": "sheltered",
+      "note": "Barton Mines Road down to North Creek; ski it with a shuttle or skin up from NY-28",
+      "routes": [],
+      "near": true,
+      "minBase": 14,
+      "avyTerrain": false,
+      "dec": "adk",
+      "decTrails": [
+        "Raymond Brook",
+        "Rabbit Pond"
+      ]
+    },
+    {
+      "id": "botheration",
+      "name": "Botheration Pond",
+      "kind": "tour",
+      "region": "south",
+      "lat": 43.689,
+      "lon": -74.125,
+      "top": 2250,
+      "trailhead": 1760,
+      "skinTrack": "sheltered",
+      "note": "About 7-mile loop from Old Farm Road, near Garnet Hill",
+      "routes": [],
+      "near": true,
+      "core": [
+        1760,
+        2250
+      ],
+      "minBase": 12,
+      "avyTerrain": false,
+      "dec": "adk",
+      "decTrails": [
+        "Botheration",
+        "Halfway Brook",
+        "Old Farm"
+      ]
+    },
+    {
+      "id": "maple",
+      "name": "Maple Ski Ridge",
+      "kind": "resort",
+      "region": "capital",
+      "lat": 42.818,
+      "lon": -74.031,
+      "top": 1200,
+      "base": 750,
+      "operator": "iskiny",
+      "routes": [],
+      "near": true,
+      "iskiny": "maple-ski-ridge",
+      "liftsTotal": 4,
+      "trailsTotal": 11,
+      "minLifts": 1
+    },
+    {
+      "id": "royal",
+      "name": "Royal Mountain",
+      "kind": "resort",
+      "region": "capital",
+      "lat": 43.081,
+      "lon": -74.505,
+      "top": 1800,
+      "base": 1250,
+      "operator": "iskiny",
+      "routes": [],
+      "near": true,
+      "iskiny": "royal-mt",
+      "liftsTotal": 4,
+      "trailsTotal": 27
+    },
+    {
+      "id": "willard",
+      "name": "Willard Mountain",
+      "kind": "resort",
+      "region": "capital",
+      "lat": 43.022,
+      "lon": -73.517,
+      "top": 1415,
+      "base": 910,
+      "operator": "iskiny",
+      "routes": [],
+      "near": true,
+      "iskiny": "willard-mt",
+      "liftsTotal": 5,
+      "trailsTotal": 16,
+      "minLifts": 1
+    },
+    {
+      "id": "windham",
+      "name": "Windham",
+      "kind": "resort",
+      "region": "catskills",
+      "lat": 42.297,
+      "lon": -74.257,
+      "top": 3100,
+      "base": 1500,
+      "operator": "iskiny",
+      "routes": [],
+      "near": true,
+      "iskiny": "windham-mountain-club",
+      "liftsTotal": 11,
+      "trailsTotal": 54,
+      "iskinyPage": "catskills-region"
+    },
+    {
+      "id": "hunter",
+      "name": "Hunter",
+      "kind": "resort",
+      "region": "catskills",
+      "lat": 42.2009,
+      "lon": -74.225,
+      "top": 3200,
+      "base": 1600,
+      "operator": "iskiny",
+      "routes": [],
+      "near": true,
+      "iskiny": "hunter-mt",
+      "liftsTotal": 13,
+      "trailsTotal": 67,
+      "iskinyPage": "catskills-region"
+    },
+    {
+      "id": "belleayre",
+      "name": "Belleayre",
+      "kind": "resort",
+      "region": "catskills",
+      "lat": 42.1325,
+      "lon": -74.505,
+      "top": 3429,
+      "base": 2025,
+      "operator": "iskiny",
+      "routes": [],
+      "near": true,
+      "iskiny": "belleayre-mt",
+      "liftsTotal": 8,
+      "trailsTotal": 50,
+      "iskinyPage": "catskills-region"
+    },
+    {
+      "id": "plattekill",
+      "name": "Plattekill",
+      "kind": "resort",
+      "region": "catskills",
+      "lat": 42.2905,
+      "lon": -74.6533,
+      "top": 3500,
+      "base": 2400,
+      "operator": "iskiny",
+      "routes": [],
+      "near": true,
+      "iskiny": "plattekill-mountain",
+      "liftsTotal": 4,
+      "trailsTotal": 40,
+      "iskinyPage": "catskills-region"
+    },
+    {
+      "id": "spruceton",
+      "name": "Hunter Fire Tower",
+      "kind": "tour",
+      "region": "catskills",
+      "lat": 42.1779,
+      "lon": -74.2304,
+      "top": 4040,
+      "trailhead": 2150,
+      "skinTrack": "sheltered",
+      "note": "Spruceton Trail, an old road from the end of Spruceton Valley",
+      "routes": [],
+      "near": true,
+      "minBase": 14,
+      "avyTerrain": false
+    },
+    {
+      "id": "jiminy",
+      "name": "Jiminy Peak",
+      "kind": "resort",
+      "region": "berkshires",
+      "lat": 42.5555,
+      "lon": -73.2923,
+      "top": 2380,
+      "base": 1230,
+      "operator": "jiminy",
+      "routes": [],
+      "near": true
+    },
+    {
+      "id": "bousquet",
+      "name": "Bousquet",
+      "kind": "resort",
+      "region": "berkshires",
+      "lat": 42.418,
+      "lon": -73.277,
+      "top": 1875,
+      "base": 1125,
+      "operator": "bousquet",
+      "routes": [],
+      "near": true,
+      "minLifts": 1
+    },
+    {
+      "id": "berkshire-east",
+      "name": "Berkshire East",
+      "kind": "resort",
+      "region": "berkshires",
+      "lat": 42.6205,
+      "lon": -72.8775,
+      "top": 1720,
+      "base": 540,
+      "operator": "berkshireeast",
+      "routes": [],
+      "near": true
+    },
+    {
+      "id": "catamount",
+      "name": "Catamount",
+      "kind": "resort",
+      "region": "berkshires",
+      "lat": 42.17,
+      "lon": -73.477,
+      "top": 2000,
+      "base": 1000,
+      "operator": "iskiny",
+      "routes": [],
+      "near": true,
+      "iskiny": "catamount-ski-area",
+      "iskinyPage": "hudson-valley-region",
+      "liftsTotal": 8,
+      "trailsTotal": 44
+    },
+    {
+      "id": "butternut",
+      "name": "Butternut",
+      "kind": "resort",
+      "region": "berkshires",
+      "lat": 42.1835,
+      "lon": -73.3205,
+      "top": 1800,
+      "base": 800,
+      "operator": "butternut",
+      "routes": [],
+      "near": true
+    },
+    {
+      "id": "thunderbolt",
+      "name": "Thunderbolt Trail",
+      "kind": "tour",
+      "region": "berkshires",
+      "lat": 42.6376,
+      "lon": -73.1662,
+      "top": 3491,
+      "trailhead": 1207,
+      "skinTrack": "sheltered",
+      "note": "Mt. Greylock from Thiel Road in Adams; steep, narrow and holds its snow up high",
+      "routes": [],
+      "near": true
+    },
+    {
+      "id": "petersburg",
+      "name": "Petersburg Pass",
+      "kind": "tour",
+      "region": "berkshires",
+      "lat": 42.7135,
+      "lon": -73.2795,
+      "top": 2572,
+      "trailhead": 2000,
+      "skinTrack": "exposed",
+      "note": "Mt. Raimer, the old Petersburg Pass ski area off Route 2",
+      "routes": [],
+      "near": true,
+      "minBase": 16,
+      "avyTerrain": false
+    },
+    {
+      "id": "mount-snow",
+      "name": "Mount Snow",
+      "kind": "resort",
+      "region": "vermont",
+      "lat": 42.9602,
+      "lon": -72.9204,
+      "top": 3600,
+      "base": 1900,
+      "operator": "skivermont",
+      "routes": [],
+      "near": true,
+      "skivt": "Mount Snow Resort"
+    },
+    {
+      "id": "stratton",
+      "name": "Stratton",
+      "kind": "resort",
+      "region": "vermont",
+      "lat": 43.1134,
+      "lon": -72.9081,
+      "top": 3875,
+      "base": 1872,
+      "operator": "skivermont",
+      "routes": [],
+      "near": true,
+      "skivt": "Stratton"
+    },
+    {
+      "id": "bromley",
+      "name": "Bromley",
+      "kind": "resort",
+      "region": "vermont",
+      "lat": 43.2278,
+      "lon": -72.9387,
+      "top": 3284,
+      "base": 1950,
+      "operator": "skivermont",
+      "routes": [],
+      "near": true,
+      "skivt": "Bromley Mountain Resort"
+    },
+    {
+      "id": "magic",
+      "name": "Magic Mountain",
+      "kind": "resort",
+      "region": "vermont",
+      "lat": 43.2015,
+      "lon": -72.7727,
+      "top": 2850,
+      "base": 1350,
+      "operator": "skivermont",
+      "routes": [],
+      "near": true,
+      "skivt": "Magic Mountain",
+      "minLifts": 1
+    },
+    {
+      "id": "dutch-hill",
+      "name": "Dutch Hill Glades",
+      "kind": "tour",
+      "region": "vermont",
+      "lat": 42.806,
+      "lon": -72.99,
+      "top": 2460,
+      "trailhead": 1906,
+      "skinTrack": "sheltered",
+      "note": "Old ski area on VT-100 in Heartwellville, cleared for touring",
+      "routes": [],
+      "near": true,
+      "minBase": 16,
+      "avyTerrain": false
+    },
+    {
+      "id": "hogback",
+      "name": "Hogback / Mt. Olga",
+      "kind": "tour",
+      "region": "vermont",
+      "lat": 42.85,
+      "lon": -72.805,
+      "top": 2410,
+      "trailhead": 1900,
+      "skinTrack": "sheltered",
+      "note": "Old Hogback ski area on Route 9 in Marlboro",
+      "routes": [],
+      "near": true,
+      "minBase": 14,
+      "avyTerrain": false
     }
   ]
 }

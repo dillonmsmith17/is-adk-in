@@ -1,7 +1,8 @@
 // Lift and terrain status for Adirondack resorts.
-//   1. iSkiNY regional snow report (src/sources/resorts.js)
+//   1. iSkiNY regional snow reports (resorts.js); Ski Vermont and Berkshires pages (regional.js)
 //   2. manual overrides in config/manual-status.json (always applied last)
 import { fetchResortStatus } from "./resorts.js";
+import { REGIONAL, fetchRegional } from "./regional.js";
 
 export function applyManual(status, manual) {
   if (!manual) return status;
@@ -18,6 +19,8 @@ export async function fetchLiftStatus(loc, manual) {
   let status = null;
   if (loc.operator === "iskiny") {
     try { status = await fetchResortStatus(loc); } catch (e) { errors.push(`iskiny: ${e.message}`); }
+  } else if (REGIONAL.includes(loc.operator)) {
+    try { status = await fetchRegional(loc); } catch (e) { errors.push(e.message); }
   } else errors.push("no lift-status adapter yet; set it in config/manual-status.json");
   status = applyManual(status, manual);
   if (errors.length) status = { ...(status || {}), errors };

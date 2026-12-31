@@ -8,10 +8,12 @@ import { parseIskiny, cardToStatus } from "../src/sources/resorts.js";
 const html = gunzipSync(readFileSync(new URL("./fixtures/iskiny.html.gz", import.meta.url))).toString("utf8");
 const cards = parseIskiny(html);
 const { locations } = JSON.parse(readFileSync(new URL("../config/locations.json", import.meta.url)));
-const resorts = locations.filter(l => l.kind === "resort");
+const resorts = locations.filter(l => l.operator === "iskiny");
+const page = f => parseIskiny(gunzipSync(readFileSync(new URL(`./fixtures/${f}.html.gz`, import.meta.url))).toString("utf8"));
+const byPage = { undefined: cards, "catskills-region": page("iskiny-catskills"), "hudson-valley-region": page("iskiny-hudson") };
 
 test("every configured resort has a card on the page", () => {
-  for (const l of resorts) assert.ok(cards[l.iskiny], `${l.name} (${l.iskiny}) missing`);
+  for (const l of resorts) assert.ok(byPage[l.iskinyPage][l.iskiny], `${l.name} (${l.iskiny}) missing`);
 });
 
 test("open resorts: lifts, trails and the top of the reported base range", () => {

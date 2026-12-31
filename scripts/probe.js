@@ -1,7 +1,8 @@
 // Checks every live source for Is ADK In?.   npm run probe
 import { readFile } from "node:fs/promises";
 import { fetchWeather, setTimezone } from "../src/sources/openmeteo.js";
-import { fetchIskiny, cardToStatus } from "../src/sources/resorts.js";
+import { fetchLiftStatus } from "../src/sources/lifts.js";
+import { fetchDec, noticesFor } from "../src/sources/dec.js";
 
 const root = new URL("../", import.meta.url);
 const { locations } = JSON.parse(await readFile(new URL("config/locations.json", root), "utf8"));
@@ -17,11 +18,16 @@ try {
   ok(`${w.core.days.length} days, freezing level ${w.core.hours.freezeFt.some(x => x != null) ? "present" : "MISSING"}, modeled snow depth at Marcy Dam ${d == null ? "MISSING" : Math.round(d) + '"'}`);
 } catch (e) { bad(e.message); }
 
-console.log("iSkiNY Adirondack snow report");
+console.log("DEC backcountry pages");
 try {
-  const cards = await fetchIskiny();
-  for (const l of locations.filter(x => x.kind === "resort")) {
-    try { const s = cardToStatus(cards[l.iskiny], l); ok(`${l.name}: ${s.notOpenYet ? "not open" : `${s.liftsOpen} lifts, ${s.trailsOpen ?? "?"} trails`}${s.reportedBase != null ? `, base to ${s.reportedBase}"` : ""}${s.note ? ` | ${s.note.slice(0, 80)}` : ""}`); }
-    catch (e) { bad(`${l.name}: ${e.message}`); }
-  }
+  const d = await fetchDec();
+  ok(`updated ${d.date}, stake ${d.stake ? `${d.stake.depth}" on ${d.stake.date}` : "MISSING"}, avalanche level ${d.avalanche.level ?? "not mentioned"}${d.advisory ? `, advisory: ${d.advisory.slice(0, 90)}` : ""}`);
+  for (const l of locations.filter(x => x.dec)) { const n = noticesFor(l, d); if (n.closed || n.notices.length) ok(`${l.name}: ${(n.closed ? "CLOSED: " : "") + (n.closed || n.notices[0]).slice(0, 120)}`); }
 } catch (e) { bad(e.message); }
+
+console.log("Ski areas");
+for (const l of locations.filter(x => x.kind === "resort")) {
+  const s = await fetchLiftStatus(l);
+  if (s.errors) bad(`${l.name}: ${s.errors.join("; ")}`);
+  else ok(`${l.name}: ${s.notOpenYet ? "not open" : `${l.nordic ? "Nordic, open, " : `${s.liftsOpen}/${s.liftsTotal ?? "?"} lifts, `}${s.trailsOpen ?? "?"}/${s.trailsTotal ?? "?"} trails`}${s.reportedBase != null ? `, base to ${s.reportedBase}"` : ""} (${s.source})`);
+}

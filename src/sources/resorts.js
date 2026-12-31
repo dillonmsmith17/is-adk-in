@@ -36,6 +36,8 @@ export function cardToStatus(card, loc = {}) {
   const isOpen = /^open\b/i.test(card.status);
   const liftsOpen = isOpen ? (num(f["Lifts Open: Day"]) ?? 0) : 0;
   const trailsOpen = isOpen ? num(f["Trails Open"]) : 0;
+  if (loc.nordic) return { liftsOpen: null, liftsTotal: null, trailsOpen, trailsTotal: null, terrainPct: null, manualOpen: isOpen, groomersOnly: null, reportedBase: null,
+    surfaceReport: f["Surface Conditions"] && f["Surface Conditions"] !== "-" ? f["Surface Conditions"] : null, note: (isOpen ? card.comment : card.status || card.comment).slice(0, 240) || null, notOpenYet: !isOpen, source: "iSkiNY snow report" };
   const base = String(f["Base Depth"] || "").match(/(\d+)\D+(\d+)|(\d+)/);
   const reportedBase = base ? Number(base[2] || base[3] || base[1]) : null;
   return {
@@ -50,11 +52,13 @@ export function cardToStatus(card, loc = {}) {
   };
 }
 
-let cache = null;
-export function fetchIskiny() {
-  if (!cache) cache = get(ISKINY_URL, { type: "html", browser: true, timeoutMs: 30000, retries: 2, retryDelays: [5, 15] }).then(parseIskiny);
-  return cache;
+const cache = {};
+// One request per regional page per run. loc.iskinyPage picks the region (default: Adirondacks).
+export async function fetchIskiny(page = "adirondacks-region") {
+  cache[page] ||= get(ISKINY_URL.replace("adirondacks-region", page), { type: "html", timeoutMs: 30000, retries: 2, retryDelays: [5, 15] }).then(parseIskiny);
+  return cache[page];
 }
+
 export async function fetchResortStatus(loc) {
-  return cardToStatus((await fetchIskiny())[loc.iskiny], loc);
+  return cardToStatus((await fetchIskiny(loc.iskinyPage))[loc.iskiny], loc);
 }
