@@ -186,7 +186,7 @@ function verdict(loc, wx, di, o, live) {
     else if ((loc.routes || []).length) ok("No chain controls on the approach", (loc.routes || []).join(", "));
   }
   const tc = o.trailClosed || o.manual?.trailClosed;
-  if (live && tc) { fail("Trail closed", typeof tc === "string" ? tc : "Marked closed in manual status.", "Trail closed"); flags.push({ kind: "road", text: "Trail closed" }); }
+  if (tc) { fail("Trail closed", typeof tc === "string" ? tc : "Marked closed in manual status.", "Trail closed"); flags.push({ kind: "road", text: "Trail closed" }); }
   if (live && o.manual?.roadClosed) { fail("Access road closed", o.manual.note || "Marked closed in manual status.", "Road closed"); flags.push({ kind: "road", text: "Road closed" }); }
 
   // Snow line of the latest storm vs. this spot's elevations

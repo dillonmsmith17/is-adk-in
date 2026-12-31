@@ -37,6 +37,7 @@ test("a manual trail closure makes the tour a NO with a front-page flag", () => 
   const r = run("avalanche-pass", { manual: { trailClosed: "Closed after the July 2025 slide." } });
   assert.equal(r.yes, false); assert.equal(r.why, "Trail closed");
   assert.ok(r.flags.some(f => /closed/i.test(f.text)));
+  assert.equal(r.tomorrow.yes, false);
 });
 
 test("a one-lift hill counts as open with its single lift", () => {
