@@ -66,4 +66,6 @@ test("every spot has its alert zones", () => { for (const l of locations) assert
 test("measured snowpack growth is a floor on new snow", () => {
   const r = run("jackrabbit", { station: { grid: true, depth: 22, date: calm(loc("jackrabbit")).core.days[6].date, label: "g", rise2: 10, rise3: 15 } });
   assert.equal(r.s72, 15); assert.equal(r.measured72, true); assert.equal(r.surface, "Powder"); assert.equal(run("jackrabbit").measured72, false);
+  const h = run("hunter", { lifts: { liftsOpen: 6, liftsTotal: 13, reportedBase: 20, source: "t" }, station: { grid: true, depth: 19, date: calm(loc("hunter")).core.days[6].date, label: "g", rise2: 10, rise3: 18 } });
+  assert.notEqual(h.surface, "Powder"); assert.equal(h.measured72, false);
 });

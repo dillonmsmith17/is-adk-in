@@ -137,7 +137,8 @@ function verdict(loc, wx, di, o, live) {
 
   const s24 = day.snow, m72 = sum(last3.map(d => d.snow)),
     // The measured snowpack can grow by more than the weather model said fell. Settled depth gained is a floor on new snow.
-    gain = live ? o.station?.rise3 ?? 0 : o.station?.rise2 != null ? o.station.rise2 + s24 : 0, s72 = Math.max(m72, gain), measured72 = gain > m72 + 1, s7 = Math.max(s72, sum(win.slice(-7).map(d => d.snow)));
+    // Tours only: resorts pack and groom theirs out.
+    gain = loc.kind !== "tour" ? 0 : live ? o.station?.rise3 ?? 0 : o.station?.rise2 != null ? o.station.rise2 + s24 : 0, s72 = Math.max(m72, gain), measured72 = gain > m72 + 1, s7 = Math.max(s72, sum(win.slice(-7).map(d => d.snow)));
   const s72Top = sum(tLast3.map(d => d.snow));
   const overnight = sum(slice(ch.snow, (di - 1) * 24 + 16, di * 24 + 8));
   const skiHoursSnow = sum(slice(ch.snow, di * 24 + 9, di * 24 + 16));
