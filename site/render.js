@@ -112,18 +112,39 @@ export function project(map, W = 360) {
   const [x0, y0, x1, y1] = map.box, k = Math.cos((y0 + y1) / 2 * Math.PI / 180), s = W / ((x1 - x0) * k), H = (y1 - y0) * s;
   return { W, H, at: (lon, lat) => [(lon - x0) * k * s, (y1 - lat) * s] };
 }
+// A closure comes as a box around its two ends. Find those ends on the road and return the stretch between them.
+export function closedStretch(lines, x) {
+  const far = (a, b) => Math.hypot((a[0] - b[0]) * .77, a[1] - b[1]), [s, n] = x.lat, [w, e] = x.lon; let best = null;
+  for (const g of lines) {
+    const pts = g.slice(1).flatMap((b, k) => { const a = g[k], m = Math.ceil(far(a, b) / .002) || 1; return Array.from({ length: m }, (_, j) => [a[0] + (b[0] - a[0]) * j / m, a[1] + (b[1] - a[1]) * j / m]); }).concat([g.at(-1)]);
+    const near = q => pts.reduce((o, p, k) => { const d = far(p, q); return d < o[0] ? [d, k] : o; }, [9, 0]);
+    for (const [p, q] of [[[w, s], [e, n]], [[w, n], [e, s]]]) { const a = near(p), b = near(q), d = a[0] + b[0]; if (!best || d < best.d) best = { d, at: pts.slice(Math.max(0, Math.min(a[1], b[1]) - 1), Math.max(a[1], b[1]) + 2) }; }
+  }
+  return best && best.d < .03 ? best.at : null;   // farther than that, the closure is off this map
+}
 export function mapView(D, shown, i, root, sel) {
   if (!D.map) return "";
   const P = project(D.map), path = (r, close) => `M${r.map(p => P.at(p[0], p[1]).map(v => v.toFixed(1)).join(",")).join("L")}${close ? "Z" : ""}`;
   const placed = [], label = (x, y, t) => { const w = t.length * 4.7 + 6; for (const [dx, dy, a] of [[8, 3, "start"], [-8, 3, "end"], [0, -9, "middle"], [0, 15, "middle"]]) { const x0 = a === "start" ? x + dx : a === "end" ? x + dx - w : x - w / 2, b = [x0, y + dy - 8, x0 + w, y + dy + 3]; if (b[0] < 2 || b[2] > P.W - 2 || placed.some(q => b[0] < q[2] && b[2] > q[0] && b[1] < q[3] && b[3] > q[1])) continue; placed.push(b); return `<text x="${(x + dx).toFixed(1)}" y="${(y + dy).toFixed(1)}" text-anchor="${a}">${esc(t)}</text>`; } return ""; };
   const pts = shown.map(l => ({ l, d: l.days[i], p: P.at(l.lon, l.lat) })).sort((a, b) => a.d.score - b.d.score);
   for (const { p } of pts) placed.push([p[0] - 5, p[1] - 5, p[0] + 5, p[1] + 5]);
+  // Shields go down before the names, on the clearest stretch of each road. Long roads get two.
+  const hits = b => b[0] < 2 || b[2] > P.W - 2 || b[1] < 2 || b[3] > P.H - 2 || placed.some(q => b[0] < q[2] && b[2] > q[0] && b[1] < q[3] && b[3] > q[1]);
+  const roads = D.map.roads || [], shield = r => { const w = r.ref.length * 4.6 + 6, L = r.lines.map(g => g.map(p => P.at(...p))), all = []; for (const g of L) for (let k = 1; k < g.length; k++) { const [a, b] = [g[k - 1], g[k]], m = Math.max(1, Math.round(Math.hypot(b[0] - a[0], b[1] - a[1]) / 4)); for (let j = 0; j < m; j++) all.push([a[0] + (b[0] - a[0]) * j / m, a[1] + (b[1] - a[1]) * j / m]); }
+    const want = all.length > 90 ? [.3, .75] : [.5], out = []; for (const f of want) { const c = Math.floor(all.length * f), reach = Math.floor(all.length / want.length / 2); for (let o = 0; o <= reach; o++) { const q = [all[c + o], all[c - o]].find(q => q && !hits([q[0] - w / 2 - 3, q[1] - 6, q[0] + w / 2 + 3, q[1] + 6])); if (!q) continue; placed.push([q[0] - w / 2 - 1, q[1] - 6.5, q[0] + w / 2 + 1, q[1] + 6.5]); out.push(`<g class="sh${r.major ? " maj" : ""}"><rect x="${(q[0] - w / 2).toFixed(1)}" y="${(q[1] - 5).toFixed(1)}" width="${w.toFixed(1)}" height="10" rx="2.5"/><text x="${q[0].toFixed(1)}" y="${(q[1] + 2.8).toFixed(1)}" text-anchor="middle">${esc(r.ref)}</text></g>`); break; } } return out.join(""); };
+  // Closed stretches from the road feed, drawn over the road they're on.
+  const shut = i > 0 ? [] : roads.flatMap(r => D.roads?.[r.ref]?.status === "CLOSED" ? (D.roads[r.ref].spans || []).map(x => closedStretch(r.lines, x)).filter(Boolean) : []);
+  const names = new Map(), town = a => { for (const [t, la, lo] of a) { const [x, y] = P.at(lo, la); if (hits([x - 2, y - 2, x + 2, y + 2])) continue; const s = label(x, y, t); if (s) placed.push([x - 3, y - 3, x + 3, y + 3]), names.set(t, `<circle class="dot-t" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="1.6"/>${s}`); } };
+  town(D.map.towns.slice(0, 3));
+  const shields = [...roads].sort((a, b) => !!b.major - !!a.major).map(shield).join(""), spots = [...pts].reverse().filter(x => x.d.yes).map(x => label(...x.p, x.l.name)).join("");
+  town(D.map.towns.slice(3));
   const s = shown.find(l => l.id === sel) || pts.at(-1)?.l, sd = s?.days[i];
   return `<section class="mapwrap" aria-label="Map of the spots. The same spots are listed below."><svg class="map" id="map" viewBox="0 0 ${P.W} ${P.H.toFixed(0)}" role="img" aria-label="${pts.filter(x => x.d.yes).length} of ${pts.length} spots are in">
     ${D.map.borders.map(b => `<path class="border" d="${path(b)}"/>`).join("")}${D.map.lakes.map(b => `<path class="lake" d="${path(b, true)}"/>`).join("")}
+    ${roads.map(r => `<path class="road${r.major ? " maj" : ""}" d="${r.lines.map(g => path(g)).join("")}"/>`).join("")}${shut.length ? `<path class="road shut" d="${shut.map(g => path(g)).join("")}"/>` : ""}
     ${pts.map(({ l, d, p }) => `<rect class="pin ${d.yes ? "yes" : "no"}${l === s ? " sel" : ""}" data-id="${l.id}" x="${(p[0] - (d.yes ? 5 : 3.5)).toFixed(1)}" y="${(p[1] - (d.yes ? 5 : 3.5)).toFixed(1)}" width="${d.yes ? 10 : 7}" height="${d.yes ? 10 : 7}" rx="1.5"/>`).join("")}
-    <g class="names">${[...pts].reverse().filter(x => x.d.yes).map(x => label(...x.p, x.l.name)).join("")}</g><g class="towns">${D.map.towns.map(([t, la, lo]) => { const [x, y] = P.at(lo, la); return label(x, y, t); }).join("")}</g></svg>
-    ${s ? `<a class="mapcard ${sd.yes ? "yes" : "no"}" href="${root}spot/${s.id}/"><b>${sd.yes ? "YES" : "NO"}</b> <span><strong>${esc(s.name)}</strong> ${esc(sd.report)}</span></a>` : ""}<p class="foot">Tap near a marker to read its call.</p></section>`;
+    <g class="shields" aria-hidden="true">${shields}</g><g class="names">${spots}</g><g class="towns">${[...names.values()].join("")}</g></svg>
+    ${s ? `<a class="mapcard ${sd.yes ? "yes" : "no"}" href="${root}spot/${s.id}/"><b>${sd.yes ? "YES" : "NO"}</b> <span><strong>${esc(s.name)}</strong> ${esc(sd.report)}</span></a>` : ""}<p class="foot">Tap near a marker to read its call.${shut.length ? " Closed roads are in red." : ""} ${roads.length ? `Roads and lakes © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>.` : ""}</p></section>`;
 }
 
 /* ---------- Charts: drawn at phone size, so labels stay readable ---------- */

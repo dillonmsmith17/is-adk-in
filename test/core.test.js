@@ -102,3 +102,14 @@ test("on a tour, avalanche danger is the headline reason even under a blizzard w
   const r = evaluate(t, w, { today: 6, alerts, roads: { 80: { status: "CLOSED" } }, avy: { atl: 5, ntl: 5, btl: 5 }, station: { depth: 60, elev: null, date: "x" } });
   assert.equal(r.why, "Extreme avy danger"); assert.match(r.qual, /out from under it/); assert.ok(r.flags.some(f => f.text === "Extreme avy danger")); assert.match(report(t, r.days[0]), /danger is Extreme/);
 });
+
+/* The map's roads. */
+test("map: roads and shields draw, and are credited", () => {
+  const map = json("config/map.json"), h = R.mapView({ ...data, map }, data.locations, 0, "", null);
+  assert.ok(map.roads.length >= 8); assert.equal((h.match(/class="road/g) || []).length, map.roads.length); assert.ok((h.match(/class="sh/g) || []).length >= map.roads.length * .8 + 1); assert.match(h, /OpenStreetMap contributors/); assert.ok(!/NaN|undefined/.test(h));
+  for (const r of map.roads) for (const g of r.lines) for (const [x, y] of g) assert.ok(x > map.box[0] - .1 && x < map.box[2] + .1 && y > map.box[1] - .1 && y < map.box[3] + .1, r.ref);
+});
+test("map: a closure follows the road between its ends, and one off the map isn't drawn", () => {
+  const bend = [[[-120.12, 39.0], [-120.085, 38.975], [-120.11, 38.96], [-120.1, 38.951], [-120.0, 38.93]]], s = R.closedStretch(bend, eb.spans[0]);
+  assert.ok(s.some(p => p[0] < -120.105), "includes the bend outside the box"); assert.ok(!s.some(p => p[0] > -120.09 && p[1] < 38.95)); assert.equal(R.closedStretch(bend, { lat: [38.55, 38.56], lon: [-120.28, -120.26] }), null);
+});
