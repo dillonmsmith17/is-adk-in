@@ -1,0 +1,14 @@
+name: discover
+on: { push: { branches: [discover] } }
+permissions: { contents: write }
+jobs:
+  d:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - run: node tmpd/d.mjs
+      - run: |
+          cd snap && git init -q && git add -A && git -c user.name=bot -c user.email=bot@users.noreply.github.com commit -qm snap
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" HEAD:refs/heads/snapshots
