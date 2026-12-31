@@ -20,11 +20,11 @@ test("Boreal: 7 ski lifts (tubing carpet excluded) and winter trails from the PO
   assert.ok(names(r).includes("Castle Peak Quad Chairlift"));
 });
 
-test("Mt. Rose: opening day, Lakeview and Magic open, resort base 8-10 in", () => {
+test("Mt. Rose: opening day, Lakeview and Magic open, resort base 10-18 in", () => {
   const r = R.parseMtRose(fx("mt-rose-0.html"));
   assert.equal(r.liftsTotal, 7); assert.equal(r.liftsOpen, 2);
   assert.equal(r.lifts["Lakeview Express"], "open"); assert.equal(r.lifts["Northwest Express"], "closed");
-  assert.equal(r.reportedBase, 10);
+  assert.equal(r.reportedBase, 18);
 });
 
 test("Sierra: 13 lifts (tubing excluded), 50 trails", () => {
@@ -96,4 +96,9 @@ test("a resort with unknown lift status can't be a YES", () => {
   const loc = locations.find(l => l.id === "kirkwood");
   const v = evaluate(loc, F.wx(loc), { ...F.opts(loc), lifts: null });
   assert.equal(v.yes, false); assert.equal(v.why, "Lift status unknown");
+});
+
+test("Mt. Rose: base depth is the figure before its label, not the season total after it", () => {
+  const html = gunzipSync(readFileSync(new URL("./fixtures/mt-rose-2026-12-31.html.gz", import.meta.url))).toString("utf8");
+  assert.equal(R.parseMtRose(html).reportedBase, 80);
 });

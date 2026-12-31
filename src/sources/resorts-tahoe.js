@@ -73,7 +73,9 @@ export function parseMtRose(html) {
   const lifts = {};
   const rx = /column-lift-name">\s*<div class="flexy">\s*<div class="rose-name">\s*([^<]+?)\s*<\/div>[\s\S]{0,200}?column-status">\s*<span[^>]*>([^<]+)<\/span>/g;
   for (const [, name, st] of html.matchAll(rx)) lifts[clean(name)] = normStatus(st);
-  return summarize(lifts, { reportedBase: parseBase(clean(html.match(/Base Depth[\s\S]{0,120}/i)?.[0] || "")), source: "Mt. Rose site" });
+  // Each figure is printed before its label: 64"-80" Base Depth, then 178-208" Season Total.
+  const m = clean(strip(html)).match(/(\d+)\s*(?:"|”|″)?\s*(?:[-–]\s*(\d+)\s*(?:"|”|″)?)?\s*Base Depth/i);
+  return summarize(lifts, { reportedBase: m ? Number(m[2] || m[1]) : null, source: "Mt. Rose site" });
 }
 
 /* ---- Sierra-at-Tahoe: WordPress list items per lift (and per trail) with a status badge ---- */
