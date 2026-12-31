@@ -44,7 +44,7 @@ test("no DEC page, or an old one, is never a YES in avalanche terrain", () => {
   assert.equal(run("bennies", { ...dec, date: "2020-01-01" }).yes, false);
 });
 test("a quiet DEC notice doesn't block by itself", () => {
-  assert.ok(!run("bennies", quiet).trace.some(t => t.s === "bad" && /DEC|Avalanche/.test(t.t)));
+  assert.ok(!run("bennies", quiet).trace.some(t => t.s === "bad" && /DEC|Avalanche danger/.test(t.t)));
 });
 test("the stake sets the base and is named", () => assert.match(run("marcy-dam", quiet).depthSource, /Lake Colden stake/));
 test("closed campsites are not a closed trail", () => assert.equal(noticesFor(loc("avalanche-pass"), dec).closed, null));

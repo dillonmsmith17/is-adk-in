@@ -50,20 +50,20 @@ function home() {
     <button class="chip" id="f-near" aria-pressed="${near}">Near Schenectady</button>
   </div>
   ${groups}
-  <footer><span class="sig">Adirondack Park · 46 High Peaks · 6 million acres</span><span>YES means it's worth the trip today. Built from Open-Meteo weather and modeled snow depth, ski area reports and DEC's weekly Adirondack notices. No avalanche center covers this area: slides and summit snowfields do slide, so make your own call.</span></footer>`;
+  <footer><span class="sig">Adirondack Park · 46 High Peaks · 6 million acres</span><span>YES means it's worth the trip today. Built from Open-Meteo weather, NWS alerts, ski area reports and DEC's weekly Adirondack notices. Snow depth is NOAA's daily grid, corrected to nearby observers. Avalanche red flags are a weather check, not a forecast: make your own call.</span></footer>`;
   app.querySelectorAll("[data-f]").forEach(b => b.onclick = () => { filter = b.dataset.f; try { localStorage.setItem("ti-filter", filter); } catch (e) {} home(); });
   document.getElementById("f-near").onclick = () => { near = !near; try { localStorage.setItem("adk-near", near ? "1" : ""); } catch (e) {} if (location.hash === "#near") history.replaceState(null, "", location.pathname); home(); };
   app.querySelectorAll(".tile").forEach(t => t.onclick = () => { location.hash = t.dataset.id; });
 }
 
-const FLAG_ORDER = { avy: 0, road: 1, wind: 2, rain: 3 };
+const FLAG_ORDER = { avy: 0, road: 1, nws: 2, wind: 3, rain: 4 };
 function flagPills(flags, max = 2) {
   const f = [...(flags || [])].sort((a, b) => FLAG_ORDER[a.kind] - FLAG_ORDER[b.kind]).slice(0, max);
   return f.length ? `<div class="flags">${f.map(x => `<span class="flag ${x.kind}">${esc(x.text)}</span>`).join("")}</div>` : "";
 }
 
 // Only flags serious enough for the front page; everything else lives on the deep dive.
-const majorFlag = d => (d.flags || []).find(f => f.kind === "avy") || (d.flags || []).find(f => f.kind === "road" && /closed/i.test(f.text));
+const majorFlag = d => (d.flags || []).find(f => f.kind === "avy") || (d.flags || []).find(f => f.kind === "road" && /closed/i.test(f.text)) || (d.flags || []).find(f => f.kind === "nws" && (f.stop || /Warning/.test(f.text)));
 
 function tile(d) {
   const t = d.tomorrow, flag = majorFlag(d);
@@ -158,7 +158,7 @@ function rose(w) {
 
 /* ---------------- Detail ---------------- */
 function detail(d) {
-  const A = DATA.avalanche, region = DATA.regions.find(r => r.id === d.region)?.name || "";
+  const A = d.avyZone && DATA.avalanche?.rated ? DATA.avalanche : null, C = d.avyZone ? DATA.avalanche : null, region = DATA.regions.find(r => r.id === d.region)?.name || "";
   const elev = d.kind === "resort" && d.base ? `${d.base.toLocaleString()}–${d.top.toLocaleString()} ft` : `${d.trailhead ? `${d.trailhead.toLocaleString()} → ` : ""}${d.top.toLocaleString()} ft`;
   const sl = d.snowLine, w = d.wind, t = d.tomorrow;
 
@@ -210,9 +210,9 @@ function detail(d) {
       ${recentObs ? `<div class="alert">Avalanche reported nearby in the last 3 days. <a href="${esc(recentObs.link)}" target="_blank" rel="noopener">See the observation</a></div>` : ""}
       ${A ? `<div class="bands">${[["atl", "Above treeline"], ["ntl", "Near treeline"], ["btl", "Below treeline"]].map(([k, l]) => `<div class="band"><span>${l}</span><i style="background:${dColor(A[k])}"></i><span><b>${A[k] ? `${A[k]} · ${DNAME[A[k]]}` : "No rating"}</b>${k === d.band ? ' <span class="label">· tops out here</span>' : ""}</span></div>`).join("")}</div>
       <div class="problems">${A.problems.map(p => `<div><b>${esc(p.name)}</b>${p.where ? ` · ${esc(p.where)}` : ""}${p.detail ? `<br><span style="color:var(--muted)">${esc(p.detail)}</span>` : ""}</div>`).join("")}</div>
-      <a href="${esc(A.link)}" target="_blank" rel="noopener">Read the full forecast</a>` : `${D?.advisory && d.dec === "highpeaks" ? `<div class="alert">${esc(D.advisory)}</div>` : ""}${D?.avalanche?.level && d.dec === "highpeaks" ? `<div class="big-line">${DNAME[D.avalanche.level]}</div><div>${esc(D.avalanche.text)}</div><div class="foot">DEC notice, ${esc(D.date)}. DEC posts weekly, so conditions may have changed.</div>` : ""}<div>No avalanche center covers ${d.dec ? "the Adirondacks" : "this area"}, so there's no daily danger rating. Slides, summit snowfields and wind-loaded gullies do avalanche, especially during and right after big storms and in thaws.</div>
+      <a href="${esc(A.link)}" target="_blank" rel="noopener">Read the full forecast from DEC's avalanche center</a>` : `${D?.advisory && d.dec === "highpeaks" ? `<div class="alert">${esc(D.advisory)}</div>` : ""}${D?.avalanche?.level && d.dec === "highpeaks" ? `<div class="big-line">${DNAME[D.avalanche.level]}</div><div>${esc(D.avalanche.text)}</div><div class="foot">DEC notice, ${esc(D.date)}. DEC posts weekly, so conditions may have changed.</div>` : ""}${C ? `<div>DEC's new avalanche center covers this area, but it has no current rating${C.issued ? ` (last posted ${esc(C.issued.slice(0, 10))})` : ""}. Until it does, the site watches DEC's weekly notice and the weather.</div>` : `<div>No avalanche center covers this area, so there's no daily danger rating.</div>`}<div> Slides, summit snowfields and wind-loaded gullies do avalanche, especially during and right after big storms and in thaws.</div>
       <div>Loaded on <b>${w.loaded.join("–") || "–"}</b> aspects from three days of ${esc(w.loadFrom || "variable")} wind.</div>
-      ${d.dec ? `<a href="https://dec.ny.gov/things-to-do/hiking/adirondack-backcountry/backcountry-information-for-adirondack-park" target="_blank" rel="noopener">DEC Adirondack backcountry information</a>` : ""}`}
+      ${d.dec ? `<a href="https://dec.ny.gov/things-to-do/hiking/adirondack-backcountry/backcountry-information-for-adirondack-park" target="_blank" rel="noopener">DEC Adirondack backcountry information</a>` : ""}${C ? ` <a href="${esc(C.link)}" target="_blank" rel="noopener">DEC avalanche center</a>` : ""}${d.dec ? ` <a href="https://www.adkavy.org/observations" target="_blank" rel="noopener">Skier observations (ADK Community Avalanche Project)</a>` : ""}`}
     </div>` : "";
 
   const L = d.lifts;
@@ -246,6 +246,7 @@ function detail(d) {
       </div>
       <div class="chart">${barChart(d, d.series.snow, { unit: "″", step: 4, label: "Daily snowfall where you'd ski", rain: d.series.rain })}</div>
       <div class="foot">Snowfall at ${ftf(d.bands.core)} ft, mid-${d.kind === "resort" ? "mountain" : "route"} · ${Math.round(d.fc5)}″ in the 5-day forecast · base from ${esc(d.depthSource)}</div>
+      ${d.measured?.length ? `<div class="foot">Measured nearby: ${d.measured.map(m => `${Math.round(m.depth * 10) / 10}″ at ${esc(m.name)} (${m.mi} mi, ${esc(m.date.slice(5).replace("-", "/"))})`).join("; ")}</div>` : ""}
     </div>
     ${snowLinePanel}
     ${tmrPanel}

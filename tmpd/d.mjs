@@ -1,9 +1,9 @@
-import { writeFile, mkdir, readFile } from "node:fs/promises";
-await mkdir("snap",{recursive:true});
-const UA={ "user-agent":"IsADKIn/0.1 (+https://github.com/dillonmsmith17/is-adk-in; ski conditions aggregator)" };
-for(const [k,u] of Object.entries({"adk-robots":"https://adk.org/robots.txt","adk-report":"https://adk.org/explore/high-peaks-conditions-report/"}))try{const r=await fetch(u,{headers:UA});const t=await r.text();await writeFile(`snap/${k}.txt`,t);console.log("GOT",k,r.status,t.length)}catch(e){console.log("FAIL",k,e.message)}
-for(const c of ["NYSAC"]){try{const r=await fetch("https://api.avalanche.org/obs/v1/public/graphql",{method:"POST",headers:{...UA,"content-type":"application/json"},body:JSON.stringify({query:`query { getObservationList(centerId: "${c}", startDate: "2026-12-01", endDate: "2026-12-31") { id startDate locationName locationPoint { lat lng } instability { avalanchesObserved } avalanches { trigger dSize } } }`})});const t=await r.text();await writeFile("snap/obs.txt",t);console.log("GOT obs",r.status,t.length)}catch(e){console.log("FAIL obs",e.message)}}
-const {locations}=JSON.parse(await readFile("config/locations.json","utf8"));const z={};
-for(const l of locations){try{const r=await fetch(`https://api.weather.gov/points/${l.lat},${l.lon}`,{headers:UA});const p=(await r.json()).properties;z[l.id]=[p.forecastZone,p.county].map(x=>x?.split("/").pop());}catch(e){console.log("FAIL",l.id,e.message)}}
-await writeFile("snap/zones.json",JSON.stringify(z));console.log("OUT zones",Object.keys(z).length);
-const a=await(await fetch("https://api.weather.gov/alerts/active?area=NY,VT,MA",{headers:UA})).text();await writeFile("snap/alerts.json",a);
+import { mkdir, writeFile, readFile, cp } from "node:fs/promises"; import { gunzipSync } from "node:zlib"; import { execSync } from "node:child_process";
+import * as S from "../src/sources/snow.js"; await mkdir("snap",{recursive:true});
+for(let i=0;i<2;i++){const t=Date.now();const o=execSync("node src/build.js",{encoding:"utf8"});for(const l of o.split("\n"))console.log("OUT "+l);console.log("OUT ms",Date.now()-t)}
+const c=JSON.parse(await readFile(".cache/snow.json","utf8")); console.log("OUT cache KB",Math.round(JSON.stringify(c).length/1024),Object.keys(c.grids),c.hpic);
+const un=s=>{const b=gunzipSync(Buffer.from(s,"base64"));return new Int16Array(b.buffer.slice(b.byteOffset,b.byteOffset+b.byteLength))};const G=Object.fromEntries(Object.entries(c.grids).map(([d,s])=>[d,un(s)]));
+const last={};for(const o of c.obs)if(!last[o.id]||o.date>last[o.id].date)last[o.id]=o;
+await writeFile("snap/observers.json",JSON.stringify(Object.values(last).map(o=>({...o,grid:G[o.date]?S.depthAt(G[o.date],o.lat,o.lon):null})).filter(o=>o.grid!=null).map(o=>({id:o.id,lat:o.lat,lon:o.lon,date:o.date,depth:o.depth,grid:Math.round(o.grid*10)/10}))));
+await writeFile("snap/decaf.json",await(await fetch("https://api.avalanche.org/v2/public/product?type=forecast&center_id=NYSAC&zone_id=3017")).text());
+await cp("public/data.json","snap/data.json");

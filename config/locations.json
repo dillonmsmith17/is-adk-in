@@ -7,7 +7,8 @@
     "operator picks the lift-status source. 'iskiny' = the resort's card (iskiny = slug) on an iSkiNY regional page (iskinyPage, default adirondacks-region), with approximate liftsTotal/trailsTotal. 'skivermont' (skivt = the name on the page), 'jiminy', 'berkshireeast', 'butternut' and 'bousquet' read src/sources/regional.js. minLifts overrides the 2-lift minimum for small hills.",
     "dec = 'highpeaks' (DEC's stake, avalanche wording and hazard advisory apply) or 'adk' (trail notices only). avyTerrain = true means Considerable or higher is a NO. decTrails = trail names to look for in DEC notices.",
     "near = true puts a spot under the 'Near Schenectady' filter (roughly a 2-hour drive).",
-    "remote = true: a DEC stay-out advisory is a NO (always the case for dec 'highpeaks'). nordic = true: a groomed cross-country center, judged on trails and snow rather than lifts."
+    "remote = true: a DEC stay-out advisory is a NO (always the case for dec 'highpeaks'). nordic = true: a groomed cross-country center, judged on trails and snow rather than lifts.",
+    "zones = the spot's National Weather Service forecast zone and county, for alerts (from api.weather.gov/points/lat,lon)."
   ],
   "regions": [
     {
@@ -61,7 +62,11 @@
       "routes": [],
       "iskiny": "whiteface-mt",
       "liftsTotal": 11,
-      "trailsTotal": 87
+      "trailsTotal": 87,
+      "zones": [
+        "NYZ034",
+        "NYC031"
+      ]
     },
     {
       "id": "pisgah",
@@ -75,7 +80,11 @@
       "operator": "iskiny",
       "routes": [],
       "iskiny": "mt-pisgah-recreation-center",
-      "minLifts": 1
+      "minLifts": 1,
+      "zones": [
+        "NYZ030",
+        "NYC033"
+      ]
     },
     {
       "id": "van-ho",
@@ -95,7 +104,11 @@
       "iskiny": "mt-van-hoevenberg-xc",
       "minBase": 6,
       "note": "Groomed Nordic trails at Mt. Van Hoevenberg, off Route 73",
-      "routes": []
+      "routes": [],
+      "zones": [
+        "NYZ034",
+        "NYC031"
+      ]
     },
     {
       "id": "marcy-dam",
@@ -118,7 +131,11 @@
       "decTrails": [
         "Marcy Dam"
       ],
-      "routes": []
+      "routes": [],
+      "zones": [
+        "NYZ034",
+        "NYC031"
+      ]
     },
     {
       "id": "marcy",
@@ -138,7 +155,11 @@
         "Van-Hovenberg Trail",
         "Mr. Van Ski Trail"
       ],
-      "routes": []
+      "routes": [],
+      "zones": [
+        "NYZ034",
+        "NYC031"
+      ]
     },
     {
       "id": "wright",
@@ -157,7 +178,11 @@
         "Wright Peak",
         "Algonquin"
       ],
-      "routes": []
+      "routes": [],
+      "zones": [
+        "NYZ034",
+        "NYC031"
+      ]
     },
     {
       "id": "avalanche-pass",
@@ -177,7 +202,11 @@
         "Avalanche Pass",
         "Avalanche Lake"
       ],
-      "routes": []
+      "routes": [],
+      "zones": [
+        "NYZ034",
+        "NYC031"
+      ]
     },
     {
       "id": "toll-road",
@@ -197,7 +226,11 @@
         "Whiteface Mountain Veterans",
         "Memorial Highway"
       ],
-      "routes": []
+      "routes": [],
+      "zones": [
+        "NYZ034",
+        "NYC031"
+      ]
     },
     {
       "id": "jackrabbit",
@@ -221,7 +254,11 @@
         "Jackrabbit",
         "Jack Rabbit Trail"
       ],
-      "routes": []
+      "routes": [],
+      "zones": [
+        "NYZ034",
+        "NYC031"
+      ]
     },
     {
       "id": "gothics",
@@ -242,7 +279,11 @@
         "Orebed"
       ],
       "routes": [],
-      "near": true
+      "near": true,
+      "zones": [
+        "NYZ034",
+        "NYC031"
+      ]
     },
     {
       "id": "bennies",
@@ -262,7 +303,11 @@
         "Wolfjaw"
       ],
       "routes": [],
-      "near": true
+      "near": true,
+      "zones": [
+        "NYZ034",
+        "NYC031"
+      ]
     },
     {
       "id": "dix",
@@ -283,7 +328,11 @@
         "Beckhorn"
       ],
       "routes": [],
-      "near": true
+      "near": true,
+      "zones": [
+        "NYZ034",
+        "NYC031"
+      ]
     },
     {
       "id": "titus",
@@ -298,7 +347,11 @@
       "routes": [],
       "iskiny": "titus-mt",
       "liftsTotal": 10,
-      "trailsTotal": 44
+      "trailsTotal": 44,
+      "zones": [
+        "NYZ030",
+        "NYC033"
+      ]
     },
     {
       "id": "west",
@@ -314,7 +367,11 @@
       "iskiny": "west-mountain",
       "liftsTotal": 5,
       "trailsTotal": 31,
-      "near": true
+      "near": true,
+      "zones": [
+        "NYZ083",
+        "NYC113"
+      ]
     },
     {
       "id": "hoffman-notch",
@@ -340,7 +397,11 @@
         "Hoffman Notch Trail",
         "Notch Brook"
       ],
-      "remote": true
+      "remote": true,
+      "zones": [
+        "NYZ034",
+        "NYC031"
+      ]
     },
     {
       "id": "saratoga-spa",
@@ -360,7 +421,11 @@
         250,
         350
       ],
-      "minBase": 6
+      "minBase": 6,
+      "zones": [
+        "NYZ041",
+        "NYC091"
+      ]
     },
     {
       "id": "prospect-mtn",
@@ -380,6 +445,10 @@
       "dec": "adk",
       "decTrails": [
         "Prospect Mountain"
+      ],
+      "zones": [
+        "NYZ083",
+        "NYC113"
       ]
     },
     {
@@ -405,6 +474,10 @@
       "dec": "adk",
       "decTrails": [
         "Boreas Ponds Trail"
+      ],
+      "zones": [
+        "NYZ034",
+        "NYC031"
       ]
     },
     {
@@ -429,6 +502,10 @@
       "dec": "adk",
       "decTrails": [
         "Newcomb Lake Road to Camp Santanoni"
+      ],
+      "zones": [
+        "NYZ034",
+        "NYC031"
       ]
     },
     {
@@ -451,7 +528,11 @@
         "Owl Head",
         "Owls Head"
       ],
-      "remote": true
+      "remote": true,
+      "zones": [
+        "NYZ034",
+        "NYC031"
+      ]
     },
     {
       "id": "poke-o",
@@ -472,6 +553,10 @@
       "decTrails": [
         "Poke-O",
         "Poke O"
+      ],
+      "zones": [
+        "NYZ035",
+        "NYC031"
       ]
     },
     {
@@ -488,7 +573,11 @@
       "iskiny": "gore-mt",
       "liftsTotal": 14,
       "trailsTotal": 110,
-      "near": true
+      "near": true,
+      "zones": [
+        "NYZ042",
+        "NYC113"
+      ]
     },
     {
       "id": "oak",
@@ -504,7 +593,11 @@
       "iskiny": "oak-mountain",
       "liftsTotal": 4,
       "trailsTotal": 22,
-      "near": true
+      "near": true,
+      "zones": [
+        "NYZ033",
+        "NYC041"
+      ]
     },
     {
       "id": "mccauley",
@@ -520,7 +613,11 @@
       "iskiny": "mccauley-mt",
       "liftsTotal": 5,
       "trailsTotal": 21,
-      "near": true
+      "near": true,
+      "zones": [
+        "NYZ032",
+        "NYC043"
+      ]
     },
     {
       "id": "lapland",
@@ -541,7 +638,11 @@
       "minBase": 6,
       "note": "Groomed Nordic trails near Northville",
       "routes": [],
-      "near": true
+      "near": true,
+      "zones": [
+        "NYZ033",
+        "NYC041"
+      ]
     },
     {
       "id": "snowy",
@@ -560,7 +661,11 @@
         "Snowy Mountain"
       ],
       "routes": [],
-      "near": true
+      "near": true,
+      "zones": [
+        "NYZ033",
+        "NYC041"
+      ]
     },
     {
       "id": "raymond-brook",
@@ -581,6 +686,10 @@
       "decTrails": [
         "Raymond Brook",
         "Rabbit Pond"
+      ],
+      "zones": [
+        "NYZ042",
+        "NYC113"
       ]
     },
     {
@@ -607,6 +716,10 @@
         "Botheration",
         "Halfway Brook",
         "Old Farm"
+      ],
+      "zones": [
+        "NYZ042",
+        "NYC113"
       ]
     },
     {
@@ -624,7 +737,11 @@
       "iskiny": "maple-ski-ridge",
       "liftsTotal": 4,
       "trailsTotal": 11,
-      "minLifts": 1
+      "minLifts": 1,
+      "zones": [
+        "NYZ049",
+        "NYC093"
+      ]
     },
     {
       "id": "royal",
@@ -640,7 +757,11 @@
       "near": true,
       "iskiny": "royal-mt",
       "liftsTotal": 4,
-      "trailsTotal": 27
+      "trailsTotal": 27,
+      "zones": [
+        "NYZ082",
+        "NYC035"
+      ]
     },
     {
       "id": "willard",
@@ -657,7 +778,11 @@
       "iskiny": "willard-mt",
       "liftsTotal": 5,
       "trailsTotal": 16,
-      "minLifts": 1
+      "minLifts": 1,
+      "zones": [
+        "NYZ084",
+        "NYC115"
+      ]
     },
     {
       "id": "windham",
@@ -674,7 +799,11 @@
       "iskiny": "windham-mountain-club",
       "liftsTotal": 11,
       "trailsTotal": 54,
-      "iskinyPage": "catskills-region"
+      "iskinyPage": "catskills-region",
+      "zones": [
+        "NYZ058",
+        "NYC039"
+      ]
     },
     {
       "id": "hunter",
@@ -691,7 +820,11 @@
       "iskiny": "hunter-mt",
       "liftsTotal": 13,
       "trailsTotal": 67,
-      "iskinyPage": "catskills-region"
+      "iskinyPage": "catskills-region",
+      "zones": [
+        "NYZ058",
+        "NYC039"
+      ]
     },
     {
       "id": "belleayre",
@@ -708,7 +841,11 @@
       "iskiny": "belleayre-mt",
       "liftsTotal": 8,
       "trailsTotal": 50,
-      "iskinyPage": "catskills-region"
+      "iskinyPage": "catskills-region",
+      "zones": [
+        "NYZ063",
+        "NYC111"
+      ]
     },
     {
       "id": "plattekill",
@@ -725,7 +862,11 @@
       "iskiny": "plattekill-mountain",
       "liftsTotal": 4,
       "trailsTotal": 40,
-      "iskinyPage": "catskills-region"
+      "iskinyPage": "catskills-region",
+      "zones": [
+        "NYZ057",
+        "NYC025"
+      ]
     },
     {
       "id": "spruceton",
@@ -741,7 +882,11 @@
       "routes": [],
       "near": true,
       "minBase": 14,
-      "avyTerrain": false
+      "avyTerrain": false,
+      "zones": [
+        "NYZ058",
+        "NYC039"
+      ]
     },
     {
       "id": "jiminy",
@@ -754,7 +899,11 @@
       "base": 1230,
       "operator": "jiminy",
       "routes": [],
-      "near": true
+      "near": true,
+      "zones": [
+        "MAZ001",
+        "MAC003"
+      ]
     },
     {
       "id": "bousquet",
@@ -768,7 +917,11 @@
       "operator": "bousquet",
       "routes": [],
       "near": true,
-      "minLifts": 1
+      "minLifts": 1,
+      "zones": [
+        "MAZ001",
+        "MAC003"
+      ]
     },
     {
       "id": "berkshire-east",
@@ -781,7 +934,11 @@
       "base": 540,
       "operator": "berkshireeast",
       "routes": [],
-      "near": true
+      "near": true,
+      "zones": [
+        "MAZ002",
+        "MAC011"
+      ]
     },
     {
       "id": "catamount",
@@ -798,7 +955,11 @@
       "iskiny": "catamount-ski-area",
       "iskinyPage": "hudson-valley-region",
       "liftsTotal": 8,
-      "trailsTotal": 44
+      "trailsTotal": 44,
+      "zones": [
+        "MAZ025",
+        "MAC003"
+      ]
     },
     {
       "id": "butternut",
@@ -811,7 +972,11 @@
       "base": 800,
       "operator": "butternut",
       "routes": [],
-      "near": true
+      "near": true,
+      "zones": [
+        "MAZ025",
+        "MAC003"
+      ]
     },
     {
       "id": "thunderbolt",
@@ -825,7 +990,11 @@
       "skinTrack": "sheltered",
       "note": "Mt. Greylock from Thiel Road in Adams; steep, narrow and holds its snow up high",
       "routes": [],
-      "near": true
+      "near": true,
+      "zones": [
+        "MAZ001",
+        "MAC003"
+      ]
     },
     {
       "id": "petersburg",
@@ -841,7 +1010,11 @@
       "routes": [],
       "near": true,
       "minBase": 16,
-      "avyTerrain": false
+      "avyTerrain": false,
+      "zones": [
+        "NYZ054",
+        "NYC083"
+      ]
     },
     {
       "id": "mount-snow",
@@ -855,7 +1028,11 @@
       "operator": "skivermont",
       "routes": [],
       "near": true,
-      "skivt": "Mount Snow Resort"
+      "skivt": "Mount Snow Resort",
+      "zones": [
+        "VTZ014",
+        "VTC025"
+      ]
     },
     {
       "id": "stratton",
@@ -869,7 +1046,11 @@
       "operator": "skivermont",
       "routes": [],
       "near": true,
-      "skivt": "Stratton"
+      "skivt": "Stratton",
+      "zones": [
+        "VTZ014",
+        "VTC025"
+      ]
     },
     {
       "id": "bromley",
@@ -883,7 +1064,11 @@
       "operator": "skivermont",
       "routes": [],
       "near": true,
-      "skivt": "Bromley Mountain Resort"
+      "skivt": "Bromley Mountain Resort",
+      "zones": [
+        "VTZ013",
+        "VTC003"
+      ]
     },
     {
       "id": "magic",
@@ -898,7 +1083,11 @@
       "routes": [],
       "near": true,
       "skivt": "Magic Mountain",
-      "minLifts": 1
+      "minLifts": 1,
+      "zones": [
+        "VTZ014",
+        "VTC025"
+      ]
     },
     {
       "id": "dutch-hill",
@@ -914,7 +1103,11 @@
       "routes": [],
       "near": true,
       "minBase": 16,
-      "avyTerrain": false
+      "avyTerrain": false,
+      "zones": [
+        "VTZ013",
+        "VTC003"
+      ]
     },
     {
       "id": "hogback",
@@ -930,7 +1123,11 @@
       "routes": [],
       "near": true,
       "minBase": 14,
-      "avyTerrain": false
+      "avyTerrain": false,
+      "zones": [
+        "VTZ014",
+        "VTC025"
+      ]
     }
   ]
 }
