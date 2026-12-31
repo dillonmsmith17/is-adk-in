@@ -4,7 +4,9 @@ import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { pathToFileURL } from "node:url";
 import { join } from "node:path";
-import { withWeatherCache } from "../src/build.js";
+import { withWeatherCache, assemble } from "../src/build.js";
+import { readFileSync } from "node:fs";
+import * as F from "./fixture.js";
 
 const tmp = () => pathToFileURL(join(mkdtempSync(join(tmpdir(), "wx-")), "weather.json"));
 const wx = date => ({ "mt-rose": { core: { days: Array.from({ length: 12 }, (_, i) => ({ date: i === 6 ? date : "x" })) } } });
@@ -38,4 +40,12 @@ test("cached weather older than 6 hours or from another day is not used", async 
 
 test("no cache at all returns null", async () => {
   assert.equal(await withWeatherCache(null, [], { now, path: tmp() }), null);
+});
+
+test("a spot missing from reused weather is left off with a note, not a failed build", () => {
+  const { regions, locations } = JSON.parse(readFileSync(new URL("../config/locations.json", import.meta.url)));
+  const [a, b] = locations.filter(l => l.kind === "resort"), issues = [];
+  const out = assemble({ regions, locations: [a, b], weather: { [b.id]: F.wx(b) }, lifts: [{ liftsOpen: 1, source: "wrong" }, { liftsOpen: 7, source: "right" }], issues });
+  assert.deepEqual(out.locations.map(l => l.id), [b.id]); assert.equal(out.locations[0].lifts.source, "right");
+  assert.ok(issues.some(i => i.includes(a.name)));
 });

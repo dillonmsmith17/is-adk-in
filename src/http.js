@@ -16,7 +16,8 @@ export async function get(url, { type = "json", timeoutMs = 20000, retries = 1, 
       if (res.status === 429 && attempt < retries) {
         // Rate limited: honour Retry-After (capped), then try again.
         const wait = Math.min(90, Number(res.headers.get("retry-after")) || 30 * (attempt + 1));
-        lastErr = new Error(`HTTP 429 for ${url.split("?")[0]}`);
+        const why = (await res.text().catch(() => "")).match(/"reason"\s*:\s*"([^"]{1,120})/)?.[1];
+        lastErr = new Error(`HTTP 429 for ${url.split("?")[0]}${why ? ` (${why})` : ""}`);
         await new Promise(r => setTimeout(r, wait * 1000));
         continue;
       }

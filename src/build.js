@@ -11,6 +11,12 @@ const readJson = async p => JSON.parse(await readFile(new URL(p, root), "utf8"))
 
 export function assemble({ regions, locations, overrides = {}, weather, depths, avy, dec = null, obs, roads, lifts, issues = [], todayIndex = TODAY_INDEX, rules = {} }) {
   const noAdapter = [];
+  // Reused weather can predate a newly added spot. Leave those off this run instead of failing the build.
+  const missing = locations.filter(l => !weather[l.id]);
+  if (missing.length) {
+    issues.push(`No weather yet for ${missing.map(l => l.name).join(", ")}. They'll appear on the next update.`);
+    lifts = lifts?.filter((_, i) => weather[locations[i].id]); locations = locations.filter(l => weather[l.id]);
+  }
   const results = locations.map((loc, i) => {
     const st = depths?.[loc.snotel];
     const station = st ? { depth: st.depth, elev: st.elev ?? null, date: st.date, triplet: loc.snotel } : null;
