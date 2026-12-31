@@ -9,8 +9,8 @@ import * as F from "./fixture.js";
 
 const gz = f => gunzipSync(readFileSync(new URL(`fixtures/${f}.html.gz`, import.meta.url))).toString("utf8");
 const dec = parseDec(gz("dec-main"), gz("dec-info"));
-const { locations } = JSON.parse(readFileSync(new URL("../config/locations.json", import.meta.url)));
-const { rules } = JSON.parse(readFileSync(new URL("../config/region.json", import.meta.url)));
+const { locations } = JSON.parse(readFileSync(new URL("./regions/is-adk-in/locations.json", import.meta.url)));
+const { rules } = JSON.parse(readFileSync(new URL("./regions/is-adk-in/region.json", import.meta.url)));
 const loc = id => locations.find(l => l.id === id);
 const wx = l => { const w = structuredClone(F.wx(l)); w.core.hours.depthIn = w.core.hours.time.map(() => 30); return w; };
 const run = (id, d) => { const l = loc(id), w = wx(l), today = w.core.days[6].date; return evaluate(l, w, { today: 6, rules, dec: d && { ...d, date: d.date === dec.date ? today : d.date, stake: d.stake && { ...d.stake, date: today } } }); };
@@ -27,11 +27,11 @@ test("avalanche wording variants", () => {
   assert.equal(avalancheLevel("Moderate avalanche risk"), 2);
   assert.equal(avalancheLevel("Carry a beacon in avalanche terrain"), null);
 });
-test("Considerable is a NO in avalanche terrain, today and tomorrow, with a front-page flag", () => {
+test("a High Peaks stay-out notice plus Considerable is a NO today and tomorrow, with a front-page flag", () => {
   for (const id of ["gothics", "bennies", "dix", "wright", "marcy", "avalanche-pass"]) {
     const r = run(id, dec);
     assert.equal(r.yes, false, id); assert.equal(r.tomorrow.yes, false, id);
-    assert.ok(r.trace.some(t => t.s === "bad" && /Considerable/.test(t.t)), id);
+    assert.ok(r.trace.some(t => /Considerable/.test(t.t)), id);
     assert.ok(r.flags.some(f => f.kind === "avy"), id);
   }
 });

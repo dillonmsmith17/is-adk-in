@@ -1,0 +1,46 @@
+/* Is ADK In?: DEC trail signs. A YES is a fresh brown sign with routed yellow letters. A NO is the same sign after
+   thirty winters. The best bets hang off the signpost like mileage boards. */
+@font-face{font-family:Overpass;src:url(assets/display.woff2) format("woff2");font-weight:100 900;font-display:swap}
+@font-face{font-family:"Public Sans";src:url(assets/body.woff2) format("woff2");font-weight:100 900;font-display:swap}
+:root{
+  --bg:#EDF1F3;--card:#FFFFFF;--ink:#1D2A24;--muted:#53605A;--line:#D3DCDA;--soft:#DFE7E3;
+  --wood:#5B3B22;--routed:#F2C532;--routed-soft:#F7DF8C;--old:#6C6258;--faded:#E3D8B8;
+  --accent:#7A5330;--accent-ink:#7A5330;--faint:#A9AFA9;--faint-ink:#6B746E;--link:#1F5A43;--focus:#D99A00;--good:#1F5A43;--warn:#97470A;--bad:#B3261E;--rain:#2B63B7;--lake:#BCD6E6;
+  --danger:#C7362F;--danger-ink:#FFFFFF;--flag:#EE8A3C;--flag-ink:#2A1606;--chip:#5B3B22;--chip-ink:#F2C532;--chip-r:6px;
+  --display:"Overpass","Arial Narrow","Helvetica Neue",sans-serif;--body:"Public Sans",system-ui,-apple-system,"Segoe UI",sans-serif}
+@media (prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#0E1814;--card:#16251E;--ink:#E4ECE7;--muted:#A3B2AA;--line:#2B4036;--soft:#22372D;--accent:#D9A93A;--accent-ink:#F2C532;--faint:#66736C;--faint-ink:#9AA8A0;--link:#7FD3AE;--focus:#F2C532;--good:#6CCB9F;--warn:#F2AE66;--bad:#FF8A80;--rain:#7FB2F0;--lake:#24485E;--chip:#F7DF8C;--chip-ink:#2A1A0C;--old:#4F4941}}
+
+.sign,.tile,.bet{background-color:var(--wood);color:var(--routed);
+  background-image:repeating-linear-gradient(176deg,transparent 0 7px,rgba(0,0,0,.1) 7px 8px,transparent 8px 19px),repeating-linear-gradient(183deg,transparent 0 23px,rgba(255,255,255,.035) 23px 25px,transparent 25px 41px)}
+.sign,.tile{border-radius:7px;box-shadow:inset 0 0 0 1px rgba(0,0,0,.35),inset 0 -3px 0 rgba(0,0,0,.2),0 8px 16px -10px rgba(20,30,25,.55)}
+.bumper,.tile{position:relative}
+.bumper::before,.bumper::after,.tile::before,.tile::after{content:"";position:absolute;top:9px;width:6px;height:6px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#C9C2B6 0 30%,#7A7267 60%,#4A443D 100%)}
+.bumper::before,.tile::before{left:10px}.bumper::after,.tile::after{right:10px}
+.post{display:flex;flex-direction:column;align-items:center}
+.post::after{content:"";width:18px;height:30px;background:linear-gradient(90deg,#4A3220,#6A4A30 45%,#3F2915);border-radius:0 0 3px 3px}
+.bumper{padding:18px clamp(30px,8vw,58px) 12px;transform:rotate(-1.2deg)}
+.bumper h1{font-weight:900;font-size:clamp(52px,14vw,92px);letter-spacing:.01em}
+.bumper h1 small{font-size:.42em;font-weight:800;color:var(--routed-soft);margin-bottom:2px}
+.arrow{margin-top:7px;padding:11px 36px 9px 20px;font-family:var(--display);font-weight:700;font-size:clamp(17px,4.4vw,20px);line-height:1.2;clip-path:polygon(0 0,calc(100% - 20px) 0,100% 50%,calc(100% - 20px) 100%,0 100%);border-radius:0;transform:rotate(1deg)}
+.arrow b{font-weight:900;color:#FFF3C4}
+.bets h2{font-weight:800;font-size:24px}
+.bet{clip-path:polygon(0 0,calc(100% - 20px) 0,100% 50%,calc(100% - 20px) 100%,0 100%);padding-right:34px}
+.bet:focus-visible{outline-offset:-6px}
+.bn{font-weight:800}.bw{color:var(--routed-soft)}.bq{font-weight:900;color:#FFF3C4}
+.chip,.share{font-weight:700;padding-top:3px}
+.region-head{border-bottom:2px solid var(--line);padding-bottom:7px}
+.region h2{font-weight:800}
+.back,.panel h2{font-weight:800}
+.tile{padding:20px 13px 11px}
+.tile.yes{box-shadow:inset 0 0 0 1px rgba(0,0,0,.35),inset 0 0 0 4px var(--wood),inset 0 0 0 6px rgba(242,197,50,.9),0 8px 16px -10px rgba(20,30,25,.55)}
+.tile.no{background-color:var(--old);color:var(--faded)}
+.name{font-weight:700}.verdict{font-weight:900;font-size:54px;text-shadow:0 -2px 0 rgba(0,0,0,.5);padding-top:6px;margin-bottom:-4px}
+.meta{border-top:1px solid rgba(0,0,0,.3)}.fig b,.next b{font-weight:900}
+.d-head h1,.prose h1{font-weight:900}.prose h2,.call,.stat dd,.ov,.mapcard b,.shield{font-weight:800}
+.badge{padding:.2em .32em .02em;border-radius:9px;transform:rotate(-2deg);background-color:var(--wood);color:var(--routed);font-weight:900;box-shadow:inset 0 0 0 6px var(--wood),inset 0 0 0 9px var(--routed),0 10px 18px -10px rgba(20,30,25,.6)}
+.badge.no{background-color:var(--old);color:var(--faded);box-shadow:inset 0 -4px 0 rgba(0,0,0,.2),0 10px 18px -10px rgba(20,30,25,.6)}
+.panel{box-shadow:0 1px 0 rgba(20,30,25,.08)}
+.sig{font-family:var(--body);font-weight:700}
+/* Real DEC signs are routed in capitals. Only the signs, though: the writing on the page stays readable. */
+.bumper h1,.arrow,.bn,.tile .name{text-transform:uppercase;letter-spacing:.04em}
+.tile .name{font-size:15px}.bn{font-size:18px}.arrow{font-size:clamp(15px,4vw,18px)}

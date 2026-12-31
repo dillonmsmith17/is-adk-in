@@ -7,7 +7,7 @@ import { parseIskiny, cardToStatus } from "../src/sources/resorts.js";
 
 const html = gunzipSync(readFileSync(new URL("./fixtures/iskiny.html.gz", import.meta.url))).toString("utf8");
 const cards = parseIskiny(html);
-const { locations } = JSON.parse(readFileSync(new URL("../config/locations.json", import.meta.url)));
+const { locations } = JSON.parse(readFileSync(new URL("./regions/is-adk-in/locations.json", import.meta.url)));
 const resorts = locations.filter(l => l.operator === "iskiny");
 const page = f => parseIskiny(gunzipSync(readFileSync(new URL(`./fixtures/${f}.html.gz`, import.meta.url))).toString("utf8"));
 const byPage = { undefined: cards, "catskills-region": page("iskiny-catskills"), "hudson-valley-region": page("iskiny-hudson") };

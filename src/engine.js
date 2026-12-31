@@ -99,8 +99,15 @@ export function evaluate(loc, wx, o = {}) {
   const today = o.today ?? 6;
   o = { ...o, today, decToday: wx.core.days[today].date };
   const now = verdict(loc, wx, today, o, true);
-  const tmr = wx.core.days.length > today + 1 ? verdict(loc, wx, today + 1, { ...o, avy: o.avy?.tomorrow || o.avy, roads: null, obs: null }, false) : null;
-  return { ...now, tomorrow: tmr && { yes: tmr.yes, why: tmr.why, surface: tmr.surface, snow: tmr.s24, overnight: tmr.overnight, wind: tmr.wind, snowLine: tmr.snowLine, date: wx.core.days[today + 1].date } };
+  // Later days. Avalanche: the center's own outlook for tomorrow, else today's rating. Past that nobody has issued
+  // one, so the weather check runs instead. Lifts: a hill shut today by a storm isn't assumed shut tomorrow.
+  const L0 = o.lifts, reopen = L0 && !L0.next && L0.liftsOpen === 0 && L0.liftsTotal > 0 && !L0.notOpenYet && L0.manualOpen == null ? { ...L0, liftsOpen: null, terrainPct: null, assume: true } : null;
+  const later = { ...o, avy: o.avy?.tomorrow || o.avy, lifts: L0?.next || reopen || L0, roads: null, obs: null };
+  const tmr = wx.core.days.length > today + 1 ? verdict(loc, wx, today + 1, later, false) : null;
+  const day3 = wx.core.days.length > today + 2 ? verdict(loc, wx, today + 2, { ...later, avy: null, unrated: !!o.avy }, false) : null;
+  const days = [now, tmr, day3].filter(Boolean).map((v, i) => ({ date: wx.core.days[today + i].date, ...v, hours: hourStrip(wx, today + i) }));
+  for (const d of days) d.score = score(loc, d);
+  return { ...now, days, tomorrow: tmr && { yes: tmr.yes, why: tmr.why, surface: tmr.surface, snow: tmr.s24, overnight: tmr.overnight, wind: tmr.wind, snowLine: tmr.snowLine, date: wx.core.days[today + 1].date } };
 }
 
 // What DEC's weekly notice means for this tour.
@@ -119,7 +126,7 @@ function decCheck(loc, dec, today, R, rated) {
     else if (level && fresh) {
       out.rated = true;
       const d = `"${text}" (${when})`, t = `Avalanche danger ${DNAME[level]} in the High Peaks`, flag = level >= 3 ? `${DNAME[level]} avy danger` : null;
-      if (level >= 3 && loc.avyTerrain) out.push({ s: "bad", t, d, w: `${DNAME[level]} avy danger`, flag });
+      if (level >= R.vetoDanger && loc.avyTerrain) out.push({ s: "bad", t, d, w: `${DNAME[level]} avy danger`, flag });
       else out.push({ s: level >= 3 ? "note" : "ok", t, d, flag });
     } else if (loc.avyTerrain && !fresh) out.push({ s: "bad", t: "DEC notice is out of date", d: `The last update is from ${dec.date}, and this tour is in avalanche terrain.`, w: "DEC notice out of date" });
   }
@@ -127,6 +134,32 @@ function decCheck(loc, dec, today, R, rated) {
   if (dec.advisory && fresh) out.push({ s: loc.dec === "highpeaks" || loc.remote ? "bad" : "note", t: "DEC says consider staying out", d: `${dec.advisory} Check that the trailhead is plowed. (${when})`, w: "DEC: stay out for now", flag: "DEC hazard notice" });
   for (const n of notices) if (n !== closed) out.push({ s: "note", t: "DEC trail notice", d: `${n} (${when})` });
   return out;
+}
+
+// Conditions through the ski day, every two hours: core temperature, summit gusts, snow falling in the two hours.
+function hourStrip(wx, di) {
+  const c = wx.core.hours, t = wx.top.hours;
+  return [7, 9, 11, 13, 15, 17].map(h => { const i = di * 24 + h; return { h, temp: c.temp?.[i] == null ? null : Math.round(c.temp[i]), gust: t.gust?.[i] == null ? null : Math.round(t.gust[i]), snow: r1(sum(slice(c.snow, i, i + 2))), rain: sum(slice(c.rain, i, i + 2)) > 0.02 }; });
+}
+
+// Ranks the YES spots for "best bets". New snow counts most, then the surface, terrain open and cover; wind and warnings cost.
+const SURFACE_POINTS = { "Powder": 26, "Settled powder": 14, "Corn cycle": 14, "Packed powder": 12, "Wind-affected": 6, "Packed groomers": 4 };
+export function score(loc, d) {
+  if (!d.yes) return 0;
+  let s = 20 + Math.min(24, d.overnight * 2) + Math.min(24, d.s72) + (SURFACE_POINTS[d.surface] ?? 0) + Math.min(10, d.depth / 6);
+  if (d.lifts?.terrainPct != null) s += d.lifts.terrainPct / 6;
+  s -= Math.max(0, d.wind.top.gust - 30) * 0.6;
+  if (d.shaky) s -= 18;
+  for (const f of d.flags) s -= f.kind === "avy" ? 18 : f.kind === "nws" || f.kind === "lifts" ? 6 : f.kind === "road" ? 4 : 0;
+  return Math.max(1, Math.round(s));
+}
+
+// Does a closure sit on the stretch of road this spot needs? loc.roadSpan = { "SR-89": { lat: [south, north] } }.
+const overlaps = (a, b) => a[0] <= b[1] && b[0] <= a[1];
+export function closureBlocks(loc, route, s) {
+  const need = loc.roadSpan?.[route];
+  if (!need || !s.spans?.length) return true;
+  return s.spans.some(x => (!need.lat || overlaps(x.lat, need.lat)) && (!need.lon || overlaps(x.lon, need.lon)));
 }
 
 function verdict(loc, wx, di, o, live) {
@@ -161,7 +194,7 @@ function verdict(loc, wx, di, o, live) {
   const sh = slice(ch.snow, lI0, lI1), st = slice(ch.temp, lI0, lI1);
   let tw = 0, ta = 0; sh.forEach((v, k) => { if (v > 0.05 && st[k] != null) { tw += v; ta += v * st[k]; } });
   const snowTemp = tw ? ta / tw : null;
-  const density = snowTemp == null ? null : snowTemp >= 29 ? "dense (Sierra cement)" : snowTemp <= 22 ? "light and cold" : "medium density";
+  const density = snowTemp == null ? null : snowTemp >= 29 ? R.denseName || "wet and dense" : snowTemp <= 22 ? "light and cold" : "at medium density";
 
   /* Base: station reading scaled to the core band; tomorrow adds forecast snow */
   let baseIn, baseSource;
@@ -209,19 +242,20 @@ function verdict(loc, wx, di, o, live) {
   else if (sl?.hit === "most" && rain72 > 0.1) { surface = day.lo < 28 ? "Rain crust" : "Rain-soaked"; surfWhy = `Rain fell up to ~${ft(sl.line)} ft, above most of the skiing (${ft(B.coreLo)}–${ft(B.coreHi)} ft). ${day.lo < 28 ? "It has since refrozen hard." : "It hasn't refrozen."}`; }
   else if (day.lo > 32 || day.rain > 0.1) { surface = "Wet / mank"; surfWhy = day.rain > 0.1 ? "Rain in the skiing band today." : "No overnight refreeze. Expect heavy, sticky snow."; }
   else if (s72 >= R.powder72 && maxHi72 <= R.powderMaxHi) {
-    const dens = density ? ` Fell ${density}.` : "";
-    if (gust72Top >= R.windGust && exposedTop) { surface = "Wind-affected"; surfWhy = `${r1(s72)}" in 72 hours, but summit gusts hit ${Math.round(gust72Top)} mph${wind.loadFrom ? ` from the ${wind.loadFrom}` : ""}.${wind.loaded.length ? ` Soft and loaded on ${wind.loaded.join("–")}, scoured on ${wind.scoured.join("–")}.` : ""}${dens}`; }
-    else { surface = "Powder"; surfWhy = `${r1(s72)}" in 72 hours and highs no warmer than ${Math.round(maxHi72)}°F.${dens}`; }
+    const dens = density ? ` It fell ${density}.` : "";
+    if (gust72Top >= R.windGust && exposedTop) { surface = "Wind-affected"; surfWhy = `${Math.round(s72)}" in 72 hours, but summit gusts hit ${Math.round(gust72Top)} mph${wind.loadFrom ? ` from the ${wind.loadFrom}` : ""}.${wind.loaded.length ? ` Soft and loaded on ${wind.loaded.join("–")}, scoured on ${wind.scoured.join("–")}.` : ""}${dens}`; }
+    else { surface = "Powder"; surfWhy = `${Math.round(s72)}" in 72 hours and highs no warmer than ${Math.round(maxHi72)}°F.${dens}`; }
   }
-  else if (s72 >= R.dustMin && s72 < R.dustMax && thawBefore) { surface = "Dust on crust"; surfWhy = `Only ${r1(s72)}" of new snow on top of a melt-freeze or rain crust.`; }
+  else if (s72 >= R.dustMin && s72 < R.dustMax && thawBefore) { surface = "Dust on crust"; surfWhy = `Only ${Math.round(s72)}" of new snow on top of a melt-freeze or rain crust.`; }
   else if (daysSince <= 6) { surface = loc.kind === "resort" ? "Packed powder" : "Settled powder"; surfWhy = `Last real snow ${daysSince} day${daysSince === 1 ? "" : "s"} ago and it has stayed cold.`; }
   else if (maxHi72 > R.thawHi && day.lo < 28) { surface = "Corn cycle"; surfWhy = "Hard overnight freeze with warm afternoons. Time it for the soften."; }
   else { surface = "Firm / refrozen"; surfWhy = "No new snow in a week and the surface has refrozen. Edges required."; }
 
   /* ---- Verdict ---- */
   const trace = [], flags = [], quals = [];
-  let yes = true, why = null;
+  let yes = true, why = null, shaky = false, dlWhy = null;
   const fail = (t, d, w) => { trace.push({ s: "bad", t, d }); if (yes) why = w; yes = false; };
+  const avyFail = (t, d, w) => { dlWhy = w; fail(t, d, w); };
   const note = (t, d) => trace.push({ s: "note", t, d });
   const ok = (t, d) => trace.push({ s: "ok", t, d });
   const band = loc.top >= R.atlElev ? "atl" : loc.top >= R.ntlElev ? "ntl" : "btl";
@@ -230,7 +264,9 @@ function verdict(loc, wx, di, o, live) {
   // Roads (today only)
   if (live && o.roads) {
     const st = (loc.routes || []).map(r => ({ r, s: o.roads[routeKey(r)] })).filter(x => x.s);
-    const closed = st.find(x => x.s.status === "CLOSED");
+    const closed = st.find(x => x.s.status === "CLOSED" && closureBlocks(loc, x.r, x.s));
+    const elsewhere = st.filter(x => x.s.status === "CLOSED" && !closureBlocks(loc, x.r, x.s));
+    for (const x of elsewhere) { x.elsewhere = true; note(`${x.r} is closed, but not on the way`, `${[x.s.spans[0].from, x.s.spans[0].to].filter((v, i, a) => v && a.indexOf(v) === i).join(" to ") || "Closed on another stretch"}. ${loc.roadSpan[x.r].via || "The approach avoids it."}`); if (x.s.chains) x.s = x.s.chains; }
     const chains = st.filter(x => /^R[1-3]$/.test(x.s.status)).sort((a, b) => b.s.status.localeCompare(a.s.status))[0];
     if (closed) { fail(`${closed.r} closed`, closed.s.where ? `Full closure near ${closed.s.where}.` : "Full closure on the approach.", `${closed.r} closed`); flags.push({ kind: "road", text: `${closed.r} closed` }); }
     else if (chains) { note(`Chain control ${chains.s.status} on ${chains.r}`, chains.s.where ? `Near ${chains.s.where}.` : "Carry chains."); flags.push({ kind: "road", text: `Chains on ${chains.r.replace(/^(I|US|SR|NV)-/, "")} (${chains.s.status})` }); }
@@ -241,7 +277,8 @@ function verdict(loc, wx, di, o, live) {
   if (live && o.manual?.roadClosed) { fail("Access road closed", o.manual.note || "Marked closed in manual status.", "Road closed"); flags.push({ kind: "road", text: "Road closed" }); }
 
   // National Weather Service alerts in effect during ski hours
-  for (const a of alertsFor(loc, o.alerts, day.date)) {
+  for (const a of alertsFor(loc, o.alerts, day.date, R.utcOffset)) {
+    if (a.event.startsWith("Avalanche") && loc.kind !== "tour") continue;   // resorts control their own slopes
     if (a.kind === "stop" && loc.kind === "tour") fail(a.event, `${a.headline}.`, a.event); else note(a.event, `${a.headline}.`);
     flags.push({ kind: a.event.startsWith("Avalanche") ? "avy" : "nws", text: a.event, stop: a.kind === "stop" });
   }
@@ -259,14 +296,18 @@ function verdict(loc, wx, di, o, live) {
     const L = o.lifts || {};
     if (L.groomersOnly && surface !== "Thin coverage") { surface = "Packed groomers"; surfWhy = "Only groomed runs are open, whatever the storm totals say."; }
     const open = L.manualOpen ?? (L.liftsOpen != null ? L.liftsOpen > 0 : null);
-    if (open === false) fail(live ? "Not open" : "Not open (as of today)", `Source: ${L.source || "unknown"}.`, loc.nordic ? "Not open" : "Lifts not spinning");
+    if (L.assume && !live) { note("Lifts weren't running at the last check", "This day assumes the hill reopens. Check the lift board."); flags.push({ kind: "lifts", text: "If the lifts reopen" }); }
+    else if (L.pending) fail("Lifts not reported yet", "The lift board only shows overnight closures right now. It fills in around opening time.", "Too early to call");
+    else if (open === false && L.liftsHold > 0) { fail(`${L.liftsHold} lift${L.liftsHold === 1 ? "" : "s"} on hold, none turning`, `Source: ${L.source || "unknown"}.`, "Lifts on hold"); }
+    else if (open === false) fail(live ? "Not open" : "Not open (as of today)", `Source: ${L.source || "unknown"}.`, loc.nordic ? "Not open" : "Lifts not spinning");
     else if (open == null) fail("Lift status unknown", "Couldn't read lift status this run, so this can't be a YES. Check the resort site.", "Lift status unknown");
     else {
       const minL = loc.minLifts ?? R.minLifts;
       const enough = (L.liftsOpen ?? 0) >= minL || (L.terrainPct ?? 0) >= R.minTerrainPct || (L.manualOpen && L.liftsOpen == null);
       const lt = L.liftsTotal ? `${L.liftsOpen} of ${L.liftsTotal} lifts` : "Open";
       const tp = L.terrainPct != null ? `, ${L.terrainPct}% of terrain` : "";
-      if (enough) ok(`${lt}${tp}`, `Source: ${L.source}.`); else fail(`${lt}${tp}`, `Needs ${minL}+ lifts or ${R.minTerrainPct}%+ of terrain.`, "Barely open");
+      if (enough && L.unconfirmed) { note(`${lt}${tp}, ${L.unconfirmed === "scheduled" ? "scheduled today" : `as of ${L.unconfirmed}`}`, `Not confirmed for ${live ? "today" : "this day"}. Source: ${L.source}.`); if (live) { flags.push({ kind: "lifts", text: "Lifts not confirmed yet" }); quals.push("Check the lift board before you drive. This uses the last daytime reading."); } }
+      else if (enough) ok(`${lt}${tp}`, `Source: ${L.source}.`); else fail(`${lt}${tp}`, `Needs ${minL}+ lifts or ${R.minTerrainPct}%+ of terrain.`, "Barely open");
     }
     const minB = loc.minBase ?? R.resortMinBase;
     if (baseIn < minB && coverProven) note("No base depth reported", `${L0.terrainPct}% of trails are open, so there's cover on them. Natural snow is about ${baseIn}".`);
@@ -280,14 +321,17 @@ function verdict(loc, wx, di, o, live) {
     const need = loc.minBase ?? R.tourMinBase;
     if (baseIn >= need) ok(`Base about ${baseIn}"`, `${need}" or more needed. ${baseSource}.`);
     else fail(`Base about ${baseIn}"`, `${need}" or more needed. ${baseSource}.`, `Base only ~${baseIn}"`);
+    // The grid says there's snow but nobody nearby has measured much. Could be elevation, could be the grid.
+    if (baseIn >= need && o.station?.unchecked) { shaky = true; note("Snow depth is unchecked", "The observer reports didn't load, so this is NOAA's grid on its own."); }
+    else if (baseIn >= need && o.station?.nearMax != null && o.station.nearMax < baseIn * 0.4) { shaky = true; note("Snow depth is unproven here", `The deepest reading nearby is ${Math.round(o.station.nearMax)}". Observers are mostly in the valleys, so a summit can hold more, but nobody has confirmed it.`); quals.push(`The snow depth is an estimate, and the nearest readings are only ${Math.round(o.station.nearMax)}". Have a backup.`); }
     const dl = o.avy?.[band] ?? null;
     const T = loc.dec ? decCheck(loc, dec, o.decToday || day.date, R, o.avy?.[band] != null) : null;
     if (T) for (const x of T) { if (x.s === "bad") fail(x.t, x.d, x.w); else trace.push({ s: x.s, t: x.t, d: x.d }); if (x.flag && !flags.some(f => f.text === x.flag)) flags.push({ kind: x.kind || "avy", text: x.flag }); }
     if (T?.rated) { /* DEC's own wording covers it */ }
+    else if (o.unrated) note("No avalanche rating this far out", "The center only rates a day ahead. Read the forecast that morning.");
     else if (dl == null) note("No avalanche rating", loc.dec ? R.noAvyText : "No avalanche forecast covers this area. Steep, open slopes can still slide after big storms and in thaws.");
-    else if (dl === 3 && loc.avyTerrain) { fail(`Avalanche danger Considerable ${bandName}`, "From DEC's avalanche center. This tour is in avalanche terrain.", "Considerable avy danger"); flags.push({ kind: "avy", text: "Considerable avy danger" }); }
-    else if (dl >= R.vetoDanger) fail(`Avalanche danger ${DNAME[dl]} ${bandName}`, "High or Extreme is an automatic no.", `${DNAME[dl]} avy danger`);
-    else if (dl === 3) note(`Avalanche danger Considerable ${bandName}`, "A go with terrain limits."); else ok(`Avalanche danger ${DNAME[dl]} ${bandName}`, "Within normal touring tolerance.");
+    else if (dl >= R.vetoDanger) avyFail(`Avalanche danger ${DNAME[dl]} ${bandName}`, "High or Extreme is an automatic no.", `${DNAME[dl]} avy danger`), flags.push({ kind: "avy", text: `${DNAME[dl]} avy danger` });
+    else if (dl === 3) { note(`Avalanche danger Considerable ${bandName}`, "A go with limits: low-angle terrain, or test the snow before you commit."); flags.push({ kind: "avy", text: "Considerable avy danger" }); } else ok(`Avalanche danger ${DNAME[dl]} ${bandName}`, "Within normal touring tolerance.");
     // No current rating: check the weather for what makes slides run. Between DEC's weekly updates this is the only warning.
     if (dl == null && loc.avyTerrain !== false) {
       const top = td[di], s2 = o.station, load = Math.max(s72Top, live ? s2?.rise3 ?? 0 : (s2?.rise2 ?? 0) + (top?.snow || 0));
@@ -322,11 +366,15 @@ function verdict(loc, wx, di, o, live) {
   const bad = ["Thin coverage", "Wet / mank", "Firm / refrozen", "Rain crust", "Rain-soaked"].includes(surface);
   if (bad) fail(`Surface: ${surface}`, surfWhy, surface); else ok(`Surface: ${surface}`, surfWhy);
 
+  // Whatever else is wrong, avalanche danger is the reason that matters most on a tour. Say it first.
+  if (!yes && loc.kind === "tour") { const a = trace.find(t => t.s === "bad" && /^Avalanche (danger|warning)/i.test(t.t)); if (a) why = dlWhy || a.t; }
+
   if (yes) {
     why = overnight >= 3 ? `${Math.round(overnight)}" overnight` : surface === "Powder" ? `${Math.round(s72)}" in 72 hrs, still soft` : surface === "Wind-affected" ? `${Math.round(s72)}" new, wind-hammered up top` : surface;
     const dl = o.avy?.[band];
-    if (loc.kind === "tour" && dl === 3) quals.unshift(`Keep to slopes under 30°. Danger is Considerable ${bandName}${wind.loaded.length ? `, worst on ${wind.loaded.join("–")}` : ""}.`);
-    if (loc.kind === "tour" && dl == null && loc.avyTerrain !== false) quals.unshift("Make your own stability call. There's no avalanche rating.");
+    const decLevel = loc.dec === "highpeaks" && dl == null && dec && ageDays(dec.date, o.decToday || day.date) <= R.decMaxAgeDays ? dec.avalanche?.level : null;
+    if (loc.kind === "tour" && (dl === 3 || decLevel === 3)) quals.unshift(loc.avyTerrain === false ? "Stay on the trail and off the slopes above it. Avalanche danger is Considerable." : `Keep it under 30°, or do a snow test on the hill before you commit. Danger is Considerable${dl === 3 ? ` ${bandName}` : ""}${wind.loaded.length ? `, likely worst on ${wind.loaded.join("–")}` : ""}. A clean test lowers the odds, not the stakes.`);
+    if (loc.kind === "tour" && dl == null && decLevel !== 3 && loc.avyTerrain !== false) quals.unshift("Make your own stability call. There's no avalanche rating.");
     if (surface === "Wind-affected" && wind.loaded.length) quals.push(`Look for soft snow on ${wind.loaded.join("–")} aspects and in the trees.`);
     if (loc.kind === "resort" && baseIn < 20) quals.push("Early-season cover. Bring rock skis.");
     if (skiHoursSnow >= 2) quals.push(`Still snowing: ~${Math.round(skiHoursSnow)}" more during the day.`);
@@ -334,15 +382,19 @@ function verdict(loc, wx, di, o, live) {
   const qual = yes ? ["Go.", ...quals].join(" ")
     : why === "Lifts not spinning" ? "Check back when the lifts start."
     : why === "Not open" ? "Check back when they open."
+    : why === "Too early to call" ? "Check again after 9 am, when the lift board fills in."
+    : why === "Lifts on hold" ? "Watch the lift board. Holds can lift fast once the wind drops."
     : /^Base/.test(why) ? `Wait for the next storm. ${fc >= 4 ? `About ${Math.round(fc)}" is in the forecast.` : "Nothing big in the forecast."}`
     : /red flag/i.test(why) ? "Give the snow a few days to settle, and stick to low-angle terrain."
-    : /avy danger|stay out|DEC notice/i.test(why) ? "Skip it until DEC drops the warning."
+    : /avy danger|avalanche warning/i.test(why) ? "Stay off it, and out from under it, until the danger drops."
+    : /stay out|DEC notice/i.test(why) ? "Skip it until DEC drops the notice."
+    : /Warning$/.test(why) ? "Wait for the warning to end."
     : /closed/i.test(why) ? "The approach is closed. Pick another spot."
     : /wind|windy|blowing/i.test(why) ? "Wait for the wind to drop."
     : "Conditions don't justify the drive.";
 
   return {
-    yes, why, qual, surface, surfWhy, trace, flags, band, bands: B,
+    yes, why, qual, shaky, surface, surfWhy, trace, flags, band, bands: B,
     s24: r1(s24), s72: r1(s72), measured72, s72Top: r1(s72Top), s7: r1(s7), overnight: r1(overnight), fc5: r1(fc),
     depth: baseIn, depthSource: baseSource, gust72: Math.round(gust72Top),
     snowLine: sl, density, wind,

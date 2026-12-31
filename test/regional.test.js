@@ -9,8 +9,8 @@ import * as F from "./fixture.js";
 
 const fx = f => gunzipSync(readFileSync(new URL(`fixtures/${f}.gz`, import.meta.url))).toString("utf8");
 const now = new Date("2026-12-31T19:00:00Z"), later = new Date("2027-01-06T19:00:00Z");
-const { locations } = JSON.parse(readFileSync(new URL("../config/locations.json", import.meta.url)));
-const { rules } = JSON.parse(readFileSync(new URL("../config/region.json", import.meta.url)));
+const { locations } = JSON.parse(readFileSync(new URL("./regions/is-adk-in/locations.json", import.meta.url)));
+const { rules } = JSON.parse(readFileSync(new URL("./regions/is-adk-in/region.json", import.meta.url)));
 const loc = id => locations.find(l => l.id === id);
 const nums = s => [s.liftsOpen, s.liftsTotal, s.trailsOpen, s.trailsTotal];
 

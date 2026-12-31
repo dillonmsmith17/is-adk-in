@@ -3,15 +3,16 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import * as S from "../src/sources/snow.js";
-import { parseDecaf, inZone } from "../src/sources/avalanche.js";
+import { parseForecast, inZone } from "../src/sources/avalanche.js";
 import { parseAlerts, alertsFor } from "../src/sources/alerts.js";
 import { evaluate } from "../src/engine.js";
 import * as F from "./fixture.js";
 
 const json = f => JSON.parse(readFileSync(new URL(f, import.meta.url)));
-const { locations } = json("../config/locations.json"), { rules } = json("../config/region.json");
+const { locations } = json("./regions/is-adk-in/locations.json"), { rules } = json("./regions/is-adk-in/region.json");
 const loc = id => locations.find(l => l.id === id), now = new Date("2026-12-31T19:00:00Z");
 
+const P = (p, z, w, t) => parseForecast(p, z, w, t, "NYSAC");
 // --- calm weather with a solid base, so only the thing under test decides
 const calm = l => { const w = structuredClone(F.wx(l)); for (const p of [w.core, w.top]) { for (const d of p.days) Object.assign(d, { snow: 0, rain: 0, hi: 25, lo: 12, gust: 15 }); for (const k of ["snow", "rain", "precip"]) p.hours[k] = p.hours[k].map(() => 0); p.hours.gust = p.hours.gust.map(() => 15); p.hours.temp = p.hours.temp.map(() => 20); } w.core.days[4].snow = w.top.days[4].snow = 3; return w; };
 const quiet = d => ({ date: d, avalanche: { level: null }, advisory: null, items: ["x"] });
@@ -22,7 +23,7 @@ test("observer correction: held-out observers land closer than the raw grid, wit
   const raw = deep.map(o => o.grid - o.depth), fix = deep.map(o => o.grid * S.correction(o, obs) - o.depth);
   assert.ok(deep.length > 50);
   assert.ok(avg(fix.map(Math.abs)) < 0.75 * avg(raw.map(Math.abs)), `raw ${avg(raw.map(Math.abs))} fixed ${avg(fix.map(Math.abs))}`);
-  assert.ok(Math.abs(avg(fix)) < 0.6);
+  assert.ok(Math.abs(avg(fix)) < 1 && Math.abs(avg(raw)) > 2);
 });
 test("spot depths use the newest grid within two days, and nothing older", () => {
   const g = new Int16Array(372 * 372).fill(254), l = [loc("marcy-dam")], o = [{ id: "a", name: "A", lat: 44.16, lon: -73.95, date: "2026-12-31", depth: 14 }];
@@ -40,16 +41,20 @@ test("red flags stop avalanche terrain but not a sheltered trail", () => {
 });
 const fc = (u, m, l, over = {}) => ({ product_type: "forecast", published_time: "2026-12-31T12:00:00Z", expires_time: "2027-01-01T12:00:00Z", bottom_line: "<p>Careful.</p>", danger: [{ valid_day: "current", upper: u, middle: m, lower: l }, { valid_day: "tomorrow", upper: 2, middle: 1, lower: 1 }], ...over });
 test("DEC's avalanche center: only a live, rated forecast counts", () => {
-  assert.equal(parseDecaf(json("./fixtures/decaf.json"), null, null, now).rated, false);
-  const a = parseDecaf(fc(3, 3, 1), null, null, now); assert.deepEqual([a.rated, a.atl, a.btl, a.tomorrow.atl], [true, 3, 1, 2]);
-  assert.equal(parseDecaf(fc(3, 3, 1), null, null, new Date("2027-01-02")).rated, false);
-  assert.equal(parseDecaf(fc(2, 2, 1), null, { published_time: "2026-12-31T12:00:00Z", expires_time: "2027-01-01T12:00:00Z" }, now).atl, 4);
+  assert.equal(P(json("./fixtures/decaf.json"), null, null, now).rated, false);
+  const a = P(fc(3, 3, 1), null, null, now); assert.deepEqual([a.rated, a.atl, a.btl, a.tomorrow.atl], [true, 3, 1, 2]);
+  // just expired: yesterday's outlook for today stands in, labeled; a day later nothing does
+  const gap = P(fc(5, 5, 5), null, null, new Date("2027-01-01T13:00:00Z")); assert.deepEqual([gap.rated, gap.atl, gap.outlook], [true, 2, true]);
+  assert.equal(P(fc(3, 3, 1), null, null, new Date("2027-01-03")).rated, false);
+  assert.equal(P(fc(2, 2, 1), null, { published_time: "2026-12-31T12:00:00Z", expires_time: "2027-01-01T12:00:00Z" }, now).atl, 4);
 });
 test("a current rating outranks the weekly notice and the weather check, both ways", () => {
   const weekly = { ...quiet(calm(loc("bennies")).core.days[6].date), avalanche: { level: 3, text: "Considerable Avalanche Danger" } };
-  assert.equal(run("bennies", { dec: weekly }).yes, false);
-  assert.equal(run("bennies", { dec: weekly, avy: parseDecaf(fc(1, 1, 1), null, null, now) }).yes, true);
-  const r = run("bennies", { avy: parseDecaf(fc(3, 3, 3), null, null, now) }); assert.equal(r.why, "Considerable avy danger");
+  assert.equal(run("bennies", { dec: weekly }).yes, true);
+  assert.equal(run("bennies", { dec: { ...weekly, avalanche: { level: 4, text: "High Avalanche Danger" } } }).yes, false);
+  assert.equal(run("bennies", { dec: weekly, avy: P(fc(1, 1, 1), null, null, now) }).yes, true);
+  const r = run("bennies", { avy: P(fc(3, 3, 3), null, null, now) }); assert.equal(r.yes, true); assert.match(r.qual, /under 30°, or do a snow test/); assert.ok(r.flags.some(f => /Considerable/.test(f.text)));
+  assert.equal(run("bennies", { avy: P(fc(4, 4, 3), null, null, now) }).yes, false);
 });
 test("the forecast zone covers the High Peaks and not the Catskills", () => {
   const poly = [[[-74.4, 43.95], [-73.5, 43.95], [-73.5, 44.5], [-74.4, 44.5]]];

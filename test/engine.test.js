@@ -7,7 +7,7 @@ import { applyManual } from "../src/sources/lifts.js";
 import * as F from "./fixture.js";
 
 // The shared engine logic is tested against the Tahoe setup it was built on (default RULES, Tahoe elevations).
-const { locations } = JSON.parse(readFileSync(new URL("./tahoe-locations.json", import.meta.url)));
+const { locations } = JSON.parse(readFileSync(new URL("./regions/is-tahoe-in/locations.json", import.meta.url)));
 const loc = id => locations.find(l => l.id === id);
 const run = (id, extra = {}) => { const l = loc(id); return evaluate(l, F.wx(l), { ...F.opts(l), ...extra }); };
 // Deep-copy a location's weather and edit today's ski-hours gusts.
@@ -86,7 +86,7 @@ test("chain control flags; full closure is a NO", () => {
 
 test("recent nearby avalanche with Considerable danger vetoes; a distant one does not", () => {
   assert.equal(run("castle-peak").why, "Recent avalanche nearby");
-  assert.ok(!run("tallac").flags.some(f => f.kind === "avy"));
+  assert.ok(!run("tallac").flags.some(f => /Recent avalanche/.test(f.text)));
 });
 
 test("High danger vetoes a tour", () => {
