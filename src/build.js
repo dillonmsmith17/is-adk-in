@@ -3,24 +3,25 @@
 import { readFile, writeFile, mkdir, copyFile } from "node:fs/promises";
 import { fetchWeather, setTimezone, TODAY_INDEX } from "./sources/openmeteo.js";
 import { fetchLiftStatus } from "./sources/lifts.js";
+import { fetchDec, withDecCache } from "./sources/dec.js";
 import { evaluate } from "./engine.js";
 
 const root = new URL("../", import.meta.url);
 const readJson = async p => JSON.parse(await readFile(new URL(p, root), "utf8"));
 
-export function assemble({ regions, locations, overrides = {}, weather, depths, avy, obs, roads, lifts, issues = [], todayIndex = TODAY_INDEX, rules = {} }) {
+export function assemble({ regions, locations, overrides = {}, weather, depths, avy, dec = null, obs, roads, lifts, issues = [], todayIndex = TODAY_INDEX, rules = {} }) {
   const noAdapter = [];
   const results = locations.map((loc, i) => {
     const st = depths?.[loc.snotel];
     const station = st ? { depth: st.depth, elev: st.elev ?? null, date: st.date, triplet: loc.snotel } : null;
     const L = lifts?.[i];
     if (L?.errors?.length) (L.errors.every(e => /no lift-status adapter/.test(e)) ? noAdapter : issues).push(L.errors.every(e => /no lift-status adapter/.test(e)) ? loc.name : `${loc.name} lifts: ${L.errors.join("; ")}`);
-    const r = evaluate(loc, weather[loc.id], { today: todayIndex, station, avy, lifts: L, manual: overrides[loc.id] || {}, roads, obs, rules });
+    const r = evaluate(loc, weather[loc.id], { today: todayIndex, station, avy, dec, lifts: L, manual: overrides[loc.id] || {}, roads, obs, rules });
     return { id: loc.id, name: loc.name, kind: loc.kind, region: loc.region, top: loc.top, base: loc.base ?? null, trailhead: loc.trailhead ?? null,
-      note: loc.note ?? null, routes: loc.routes || [], skinTrack: loc.skinTrack ?? null, ...r };
+      note: loc.note ?? null, dec: loc.dec ?? null, routes: loc.routes || [], skinTrack: loc.skinTrack ?? null, ...r };
   });
   if (noAdapter.length) issues.push(`No automatic lift status yet for ${noAdapter.join(", ")}. Verdicts there use snow and wind only.`);
-  return { generatedAt: new Date().toISOString(), todayIndex, regions, avalanche: avy, roads: roads || null, issues, locations: results };
+  return { generatedAt: new Date().toISOString(), todayIndex, regions, avalanche: avy, dec: dec && { date: dec.date, stake: dec.stake, avalanche: dec.avalanche, advisory: dec.advisory }, roads: roads || null, issues, locations: results };
 }
 
 // Last good weather is kept in .cache/ (persisted between runs by actions/cache). If Open-Meteo doesn't
@@ -56,16 +57,18 @@ export async function build() {
   const issues = [];
   const settle = async (label, p) => { try { return await p; } catch (e) { issues.push(`${label}: ${e.message}`); return null; } };
 
-  // No SNOTEL, avalanche center or chain controls in the Adirondacks: weather (incl. modeled snow depth) and resort status only.
-  let [weather, ...lifts] = await Promise.all([
+  // No SNOTEL, avalanche center or chain controls here: weather (incl. modeled snow depth), DEC notices and resort status.
+  let [weather, dec, ...lifts] = await Promise.all([
     settle("Open-Meteo", fetchWeather(locations)),
+    settle("DEC backcountry page", fetchDec()),
     ...locations.map(l => fetchLiftStatus(l, overrides[l.id]).catch(e => ({ errors: [e.message] })))
   ]);
   weather = await withWeatherCache(weather, issues);
   if (!weather) throw new Error(`Weather is required and failed, and there's no recent cached copy. ${issues.join("; ")}`);
+  dec = await withDecCache(dec, issues, new URL(".cache/dec.json", root));
   const depths = null, avy = null, obs = null, roads = null;
 
-  const out = assemble({ regions, locations, overrides, weather, depths, avy, obs, roads, lifts, issues, rules: region.rules });
+  const out = assemble({ regions, locations, overrides, weather, depths, avy, dec, obs, roads, lifts, issues, rules: region.rules });
   await mkdir(new URL("public/", root), { recursive: true });
   await writeFile(new URL("public/data.json", root), JSON.stringify(out));
   for (const f of ["index.html", "app.js"]) await copyFile(new URL(`site/${f}`, root), new URL(`public/${f}`, root));

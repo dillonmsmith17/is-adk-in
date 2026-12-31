@@ -5,9 +5,5 @@
     "Tour keys: trailClosed (text shown on the deep dive), roadClosed (true/false), note.",
     "Delete a key (or the whole entry) to go back to live data."
   ],
-  "overrides": {
-    "avalanche-pass": {
-      "trailClosed": "DEC closed the Avalanche Pass trail after the July 2025 mud and rock slides. Check DEC's Adirondack backcountry page before you go, and remove this override once it reopens."
-    }
-  }
+  "overrides": {}
 }

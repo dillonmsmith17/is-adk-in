@@ -5,7 +5,7 @@
     "minBase = optional base (in) a tour needs; trail tours ski on about a foot, slides need far more. Default is rules.tourMinBase.",
     "skinTrack = 'sheltered' or 'exposed'.",
     "operator 'iskiny' reads the resort's card (iskiny = its slug) on the iSkiNY Adirondack snow report. liftsTotal/trailsTotal are approximate published totals; iSkiNY only reports what's open. minLifts overrides the 2-lift minimum for one-lift hills.",
-    "Trail closures (e.g. Avalanche Pass, closed since the July 2025 slide) go in config/manual-status.json as trailClosed."
+    "dec = 'highpeaks' (DEC's stake, avalanche wording and hazard advisory apply) or 'adk' (trail notices only). avyTerrain = true means Considerable or higher is a NO. decTrails = trail names to look for in DEC notices."
   ],
   "regions": [
     {
@@ -71,6 +71,11 @@
       "minBase": 12,
       "skinTrack": "sheltered",
       "note": "From the Adirondak Loj (HPIC)",
+      "dec": "highpeaks",
+      "avyTerrain": false,
+      "decTrails": [
+        "Marcy Dam"
+      ],
       "routes": []
     },
     {
@@ -84,6 +89,13 @@
       "trailhead": 2180,
       "skinTrack": "exposed",
       "note": "Van Hoevenberg Trail from the Loj; summit cone is above treeline",
+      "dec": "highpeaks",
+      "avyTerrain": true,
+      "decTrails": [
+        "Van Hoevenberg Trail",
+        "Van-Hovenberg Trail",
+        "Mr. Van Ski Trail"
+      ],
       "routes": []
     },
     {
@@ -97,6 +109,12 @@
       "trailhead": 2180,
       "skinTrack": "exposed",
       "note": "Via Marcy Dam and the Algonquin trail",
+      "dec": "highpeaks",
+      "avyTerrain": true,
+      "decTrails": [
+        "Wright Peak",
+        "Algonquin"
+      ],
       "routes": []
     },
     {
@@ -110,7 +128,13 @@
       "trailhead": 2180,
       "minBase": 12,
       "skinTrack": "sheltered",
-      "note": "From the Loj past Marcy Dam",
+      "note": "From the Loj past Marcy Dam. Reopened August 2026 with reroutes after the 2025 slide",
+      "dec": "highpeaks",
+      "avyTerrain": true,
+      "decTrails": [
+        "Avalanche Pass",
+        "Avalanche Lake"
+      ],
       "routes": []
     },
     {
@@ -125,6 +149,12 @@
       "minBase": 12,
       "skinTrack": "exposed",
       "note": "Memorial Highway from the toll booth; upper switchbacks are wind-scoured",
+      "dec": "adk",
+      "avyTerrain": false,
+      "decTrails": [
+        "Whiteface Mountain Veterans",
+        "Memorial Highway"
+      ],
       "routes": []
     },
     {
@@ -143,6 +173,11 @@
       "minBase": 12,
       "skinTrack": "sheltered",
       "note": "Lake Placid to Saranac Lake, incl. the Old Mountain Road section",
+      "dec": "adk",
+      "avyTerrain": false,
+      "decTrails": [
+        "Jackrabbit"
+      ],
       "routes": []
     },
     {
@@ -156,6 +191,13 @@
       "trailhead": 1500,
       "skinTrack": "exposed",
       "note": "From the Garden via Johns Brook; north face slides",
+      "dec": "highpeaks",
+      "avyTerrain": true,
+      "decTrails": [
+        "Gothics",
+        "Phelps Trail",
+        "Orebed"
+      ],
       "routes": []
     },
     {
@@ -169,6 +211,12 @@
       "trailhead": 1500,
       "skinTrack": "sheltered",
       "note": "Lower Wolfjaw, from the Garden",
+      "dec": "highpeaks",
+      "avyTerrain": true,
+      "decTrails": [
+        "Bennies",
+        "Wolfjaw"
+      ],
       "routes": []
     },
     {
@@ -182,6 +230,13 @@
       "trailhead": 1900,
       "skinTrack": "exposed",
       "note": "Beckhorn and Grace slides",
+      "dec": "highpeaks",
+      "avyTerrain": true,
+      "decTrails": [
+        "Round Pond Trail",
+        "Dix Mountain Trail",
+        "Beckhorn"
+      ],
       "routes": []
     },
     {
@@ -270,6 +325,11 @@
       "trailhead": 2000,
       "skinTrack": "sheltered",
       "note": "From NY-30 near Indian Lake; steep, open summit terrain",
+      "dec": "adk",
+      "avyTerrain": true,
+      "decTrails": [
+        "Snowy Mountain"
+      ],
       "routes": []
     }
   ]

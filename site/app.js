@@ -48,7 +48,7 @@ function home() {
     ${[["all", "Everything"], ["resort", "Resorts"], ["tour", "Touring"]].map(([k, l]) => `<button class="chip" id="f-${k}" data-f="${k}" aria-pressed="${filter === k}">${l}</button>`).join("")}
   </div>
   ${groups}
-  <footer><span class="sig">Adirondack Park · 46 High Peaks · 6 million acres</span><span>YES means it's worth the trip today. Built from Open-Meteo weather and modeled snow depth, and the iSkiNY ski area report. No avalanche center covers the Adirondacks: slides and summit snowfields do slide, so check DEC's backcountry page and make your own call.</span></footer>`;
+  <footer><span class="sig">Adirondack Park · 46 High Peaks · 6 million acres</span><span>YES means it's worth the trip today. Built from Open-Meteo weather and modeled snow depth, the iSkiNY ski area report and DEC backcountry notices. No avalanche center covers the Adirondacks: slides and summit snowfields do slide, so check DEC's backcountry page and make your own call.</span></footer>`;
   app.querySelectorAll("[data-f]").forEach(b => b.onclick = () => { filter = b.dataset.f; try { localStorage.setItem("ti-filter", filter); } catch (e) {} home(); });
   app.querySelectorAll(".tile").forEach(t => t.onclick = () => { location.hash = t.dataset.id; });
 }
@@ -115,7 +115,7 @@ function tempChart(d) {
 
 /* Elevation profile: the mountain, the band you ski, and where the storm's rain line sat */
 function profile(d) {
-  const b = d.bands, sl = d.snowLine;
+  const b = d.bands, sl = d.snowLine && d.snowLine.hit !== "none" ? d.snowLine : null;
   const W = 320, H = 230, L = 58, R = 108, T = 14, Bm = 14;
   const lo = Math.min(b.bottom, sl?.line ?? b.bottom) - 300, hi = b.top + 250;
   const y = e => T + (H - T - Bm) * (1 - (e - lo) / (hi - lo));
@@ -165,7 +165,7 @@ function detail(d) {
         <div class="chart small">${profile(d)}</div>
         <div class="col">
           ${sl ? `<div class="big-line">${sl.hit === "none" ? "All snow" : sl.hit === "bottom" ? "Rain stayed low" : sl.hit === "lower" ? "Rain down low" : "Rained up high"}</div>
-          <div>The last storm's rain line sat around <b>${ftf(sl.line)} ft</b>. ${sl.pctAbove}% of the ${d.kind === "resort" ? "mountain" : "route"} was above it.</div>
+          <div>${sl.hit === "none" ? `The last storm fell as snow all the way down to the ${d.kind === "resort" ? "base" : "trailhead"}.` : `The last storm's rain line sat around <b>${ftf(sl.line)} ft</b>. ${sl.pctAbove}% of the ${d.kind === "resort" ? "mountain" : "route"} was above it.`}</div>
           <div class="rainrow"><span><b>${sl.rainAt.top}%</b> rain on top</span><span><b>${sl.rainAt.core}%</b> mid-${d.kind === "resort" ? "mountain" : "route"}</span><span><b>${sl.rainAt.bottom}%</b> at the ${d.kind === "resort" ? "base" : "trailhead"}</span></div>` : `<div>No precipitation in the last week.</div>`}
           ${d.density ? `<div class="foot">New snow fell ${esc(d.density)}.</div>` : ""}
         </div>
@@ -200,13 +200,14 @@ function detail(d) {
       <div class="foot">Caltrans chain controls: R1 chains or snow tires, R2 chains unless 4WD with snow tires, R3 chains on everything.</div>
     </div>` : "";
 
-  const recentObs = (d.flags || []).find(f => f.kind === "avy");
+  const recentObs = (d.flags || []).find(f => f.kind === "avy" && f.link);
+  const D = d.dec ? DATA.dec : null;
   const avy = d.kind === "tour" ? `
     <div class="panel"><h3>Avalanche</h3>
       ${recentObs ? `<div class="alert">Avalanche reported nearby in the last 3 days. <a href="${esc(recentObs.link)}" target="_blank" rel="noopener">See the observation</a></div>` : ""}
       ${A ? `<div class="bands">${[["atl", "Above treeline"], ["ntl", "Near treeline"], ["btl", "Below treeline"]].map(([k, l]) => `<div class="band"><span>${l}</span><i style="background:${dColor(A[k])}"></i><span><b>${A[k] ? `${A[k]} · ${DNAME[A[k]]}` : "No rating"}</b>${k === d.band ? ' <span class="label">· tops out here</span>' : ""}</span></div>`).join("")}</div>
       <div class="problems">${A.problems.map(p => `<div><b>${esc(p.name)}</b>${p.where ? ` · ${esc(p.where)}` : ""}${p.detail ? `<br><span style="color:var(--muted)">${esc(p.detail)}</span>` : ""}</div>`).join("")}</div>
-      <a href="${esc(A.link)}" target="_blank" rel="noopener">Read the full forecast</a>` : `<div>No avalanche center covers the Adirondacks, so there's no daily danger rating. Slides, summit snowfields and wind-loaded gullies do avalanche, especially during and right after big storms and in thaws.</div>
+      <a href="${esc(A.link)}" target="_blank" rel="noopener">Read the full forecast</a>` : `${D?.advisory && d.dec === "highpeaks" ? `<div class="alert">${esc(D.advisory)}</div>` : ""}${D?.avalanche?.level && d.dec === "highpeaks" ? `<div class="big-line">${DNAME[D.avalanche.level]}</div><div>${esc(D.avalanche.text)}</div><div class="foot">DEC notice, ${esc(D.date)}. DEC posts weekly, so conditions may have changed.</div>` : ""}<div>No avalanche center covers the Adirondacks, so there's no daily danger rating. Slides, summit snowfields and wind-loaded gullies do avalanche, especially during and right after big storms and in thaws.</div>
       <div>Loaded on <b>${w.loaded.join("–") || "–"}</b> aspects from three days of ${esc(w.loadFrom || "variable")} wind.</div>
       <a href="https://dec.ny.gov/things-to-do/hiking/adirondack-backcountry/backcountry-information-for-adirondack-park" target="_blank" rel="noopener">DEC Adirondack backcountry information</a>`}
     </div>` : "";
