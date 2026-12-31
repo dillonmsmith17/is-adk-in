@@ -35,8 +35,8 @@ export function assemble({ site = {}, regions, locations, overrides = {}, weathe
   const byZone = !!site.sources?.avalancheByZone;
   const results = locations.map((loc, i) => {
     const st = depths?.[loc.snotel], g = snow?.spots?.[loc.id];
-    const station = st ? { depth: st.depth, elev: st.elev ?? null, date: st.date, triplet: loc.snotel, label: st.name ? `${st.name} SNOTEL` : undefined } : null;
-    const ground = g && { grid: true, depth: g.depth, elev: null, date: g.date, rise2: g.rise2, rise3: g.rise3, label: `NOAA's daily snow grid${g.k > 1.05 || g.k < 0.95 ? `, adjusted ${g.k > 1 ? "up" : "down"} ${Math.round(Math.abs(g.k - 1) * 100)}% to match nearby observers` : ""}` };
+    const station = st ? { depth: st.depth, elev: st.elev ?? null, date: st.date, triplet: loc.snotel, label: st.name ? `${st.name.replace(/^Css\b/, "CSS")} SNOTEL` : undefined } : null;
+    const ground = g && { grid: true, depth: g.depth, elev: null, date: g.date, rise2: g.rise2, rise3: g.rise3, nearMax: g.near.length >= 2 ? Math.max(...g.near.map(m => m.depth)) : null, label: `NOAA's daily snow grid${g.k > 1.05 || g.k < 0.95 ? `, adjusted ${g.k > 1 ? "up" : "down"} ${Math.round(Math.abs(g.k - 1) * 100)}% to match nearby observers` : ""}` };
     const A = avy && (!byZone || inZone(loc, avy.polygon)) ? avy : null, L = lifts?.[i];
     if (L?.errors?.length) issues.push(`${loc.name}'s lift report didn't load (${L.errors.join("; ")}).`);
     else if (L?.reason === "error") issues.push(`${loc.name}'s lift report didn't load. Using the reading from ${L.unconfirmed}.`);

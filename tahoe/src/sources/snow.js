@@ -4,7 +4,7 @@
 //      stake, and ADK's High Peaks Information Center trailhead reading.
 // SNODAS runs about a third low here in real snow, consistently within an area, so each spot's grid value is
 // scaled by what nearby observers measured. Checked on 69 observers left out one at a time (Dec 29-31, 2026):
-// average miss 3.1" raw, 2.0" corrected, and most of the low bias goes away.
+// in real snow the average miss drops from 3.1" raw to 1.9" corrected, and most of the low bias goes away.
 import { readFile, writeFile, mkdir } from "node:fs/promises";
 import { gunzipSync, gzipSync } from "node:zlib";
 import { get, agent } from "../http.js";
@@ -54,12 +54,13 @@ export function parseHpic(html) {
 export const km = (a, b) => Math.hypot((a.lat - b.lat) * 111, (a.lon - b.lon) * 111 * Math.cos(a.lat * Math.PI / 180));
 // How much to scale the grid at a point: nearby observed/grid ratios, weighted by distance, leaning on the regional average.
 export function correction(p, obs, { radius = 50, prior = 0.005, lo = 0.5, hi = 1.8, cap = 1.5 } = {}) {
-  const use = obs.filter(o => o !== p && o.depth >= 2 && o.grid >= 1);
+  // A bare reading where the grid shows snow counts too: it's the best evidence the grid is high.
+  const use = obs.filter(o => o !== p && o.grid >= 1 && (o.depth >= 2 || o.grid >= 2));
   if (!use.length) return 1;
   const region = Math.min(1.8, Math.max(1, use.reduce((s, o) => s + o.depth, 0) / use.reduce((s, o) => s + o.grid, 0)));
-  let n = prior * Math.log(region), w = prior;
-  for (const o of use) { const d = km(p, o); if (d > radius) continue; const k = 1 / (d * d + 100); n += k * Math.log(Math.min(hi, Math.max(lo, o.depth / o.grid))); w += k; }
-  return Math.min(cap, Math.exp(n / w));   // capped: a few valley readings shouldn't inflate a summit miles away
+  let n = prior * Math.log(region), w = prior, closest = Infinity;
+  for (const o of use) { const d = km(p, o); if (d > radius) continue; closest = Math.min(closest, d); const k = 1 / (d * d + 100); n += k * Math.log(Math.min(hi, Math.max(lo, o.depth / o.grid))); w += k; }
+  return Math.min(closest > 25 ? 1.15 : cap, Math.exp(n / w));   // capped: a few valley readings shouldn't inflate a summit miles away
 }
 
 export function spotDepths(locations, grids, observers, today) {

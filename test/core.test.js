@@ -89,3 +89,10 @@ test("local time and the hazard banner", () => {
   assert.equal(localNow("America/Los_Angeles", new Date("2027-01-01T03:30:00Z")).date, "2026-12-31");
   const b = bannerFor({ avy: { rated: true, atl: 5, ntl: 5, btl: 5, link: "x" }, locations: [], today: day0 }); assert.match(b[0].text, /Extreme/); assert.equal(bannerFor({ avy: { rated: true, atl: 2, ntl: 2, btl: 1 }, locations: [] }).length, 0);
 });
+test("a storm closure today doesn't make the weekend a NO, and Extreme today doesn't become a Saturday YES", () => {
+  const l = tl("sierra"), r = evaluate(l, F.wx(l), { today: 6, lifts: { ...closed }, station: { depth: 60, elev: null, date: "x" } });
+  assert.equal(r.days[0].why, "Lifts not spinning"); assert.ok(!r.days[1].trace.some(t => t.s === "bad" && /open|lift/i.test(t.t))); assert.ok(r.days[1].flags.some(f => /reopen/.test(f.text)));
+  const t = tl("castle-peak"), w = structuredClone(F.wx(t)); w.top.days[6].snow = 20;
+  const q = evaluate(t, w, { today: 6, avy: { atl: 5, ntl: 5, btl: 5, tomorrow: { atl: 3, ntl: 3, btl: 3 } }, station: { depth: 60, elev: null, date: "x" } });
+  assert.equal(q.days[0].yes, false); assert.equal(q.days[2].yes, false); assert.ok(q.days[2].trace.some(x => /red flag/.test(x.t)));
+});

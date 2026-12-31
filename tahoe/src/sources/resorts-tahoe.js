@@ -98,7 +98,7 @@ export function parseHomewood(html) {
   // Newer layout: one toggle per lift, "Ellis Chair | Chairlift | 9:00am – 4:00pm | Closed | 0 / 26 runs".
   let open = 0, total = 0, base = null;
   for (const m of html.matchAll(/elementor-toggle-title"[^>]*>([^<|]+)\|([^<]*?)\|\s*([^<|]*?)\s*\|\s*(\d+)\s*\/\s*(\d+)\s*runs?/g)) { lifts[clean(m[1])] = normStatus(m[3]); open += +m[4]; total += +m[5]; }
-  if (total) { base = parseBase(clean(html.match(/Base Depth[\s\S]{0,300}/i)?.[0] || "")); return summarize(lifts, { trailsOpen: open, trailsTotal: total, reportedBase: base, source: "Homewood site" }); }
+  if (total) { base = parseBase(clean((html.match(/>Base depth<[\s\S]{0,700}/i)?.[0] || "").replace(/^>/, ""))); return summarize(lifts, { trailsOpen: open, trailsTotal: total, reportedBase: base, source: "Homewood site" }); }
   const stat = label => { const m = html.match(new RegExp(`<strong>${label}<\\/strong>\\s*<div class="number">\\s*(\\d+)\\s*\\/\\s*(\\d+)`)); return m ? [+m[1], +m[2]] : null; };
   const runs = stat("Open Runs"), groomed = stat("Groomed");
   return summarize(lifts, { trailsOpen: runs?.[0] ?? null, trailsTotal: runs?.[1] ?? null, groomed: groomed?.[0] ?? null, source: "Homewood site" });
