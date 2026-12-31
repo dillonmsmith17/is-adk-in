@@ -2,6 +2,8 @@
 import { readFile } from "node:fs/promises";
 import { fetchWeather, setTimezone } from "../src/sources/openmeteo.js";
 import { fetchLiftStatus } from "../src/sources/lifts.js";
+import { fetchDecaf } from "../src/sources/avalanche.js";
+import { fetchAlerts } from "../src/sources/alerts.js";
 import { fetchDec, noticesFor } from "../src/sources/dec.js";
 
 const root = new URL("../", import.meta.url);
@@ -24,6 +26,10 @@ try {
   ok(`updated ${d.date}, stake ${d.stake ? `${d.stake.depth}" on ${d.stake.date}` : "MISSING"}, avalanche level ${d.avalanche.level ?? "not mentioned"}${d.advisory ? `, advisory: ${d.advisory.slice(0, 90)}` : ""}`);
   for (const l of locations.filter(x => x.dec)) { const n = noticesFor(l, d); if (n.closed || n.notices.length) ok(`${l.name}: ${(n.closed ? "CLOSED: " : "") + (n.closed || n.notices[0]).slice(0, 120)}`); }
 } catch (e) { bad(e.message); }
+
+console.log("DEC avalanche center and NWS alerts");
+try { const a = await fetchDecaf(); ok(`${a.zone}: ${a.rated ? `rated ${a.atl}/${a.ntl}/${a.btl}` : "no current rating"}, issued ${a.issued?.slice(0, 10)}, expires ${a.expires?.slice(0, 10)}`); } catch (e) { bad(e.message); }
+try { const a = await fetchAlerts(); ok(`${a.length} winter alert(s)${a.length ? `: ${[...new Set(a.map(x => x.event))].join(", ")}` : ""}`); } catch (e) { bad(e.message); }
 
 console.log("Ski areas");
 for (const l of locations.filter(x => x.kind === "resort")) {

@@ -4,12 +4,15 @@ import { readFile, writeFile, mkdir, copyFile } from "node:fs/promises";
 import { fetchWeather, setTimezone, TODAY_INDEX } from "./sources/openmeteo.js";
 import { fetchLiftStatus } from "./sources/lifts.js";
 import { fetchDec, withDecCache } from "./sources/dec.js";
+import { fetchSnow } from "./sources/snow.js";
+import { fetchDecaf, inZone } from "./sources/avalanche.js";
+import { fetchAlerts } from "./sources/alerts.js";
 import { evaluate } from "./engine.js";
 
 const root = new URL("../", import.meta.url);
 const readJson = async p => JSON.parse(await readFile(new URL(p, root), "utf8"));
 
-export function assemble({ regions, locations, overrides = {}, weather, depths, avy, dec = null, obs, roads, lifts, issues = [], todayIndex = TODAY_INDEX, rules = {} }) {
+export function assemble({ regions, locations, overrides = {}, weather, depths, avy, dec = null, snow = null, alerts = null, obs, roads, lifts, issues = [], todayIndex = TODAY_INDEX, rules = {} }) {
   const noAdapter = [];
   // Reused weather can predate a newly added spot. Leave those off this run instead of failing the build.
   const missing = locations.filter(l => !weather[l.id]);
@@ -20,14 +23,16 @@ export function assemble({ regions, locations, overrides = {}, weather, depths, 
   const results = locations.map((loc, i) => {
     const st = depths?.[loc.snotel];
     const station = st ? { depth: st.depth, elev: st.elev ?? null, date: st.date, triplet: loc.snotel } : null;
+    const g = snow?.spots?.[loc.id], A = avy?.polygon ? (inZone(loc, avy.polygon) ? avy : null) : avy;
+    const ground = g && { grid: true, depth: g.depth, elev: null, date: g.date, rise2: g.rise2, rise3: g.rise3, label: `NOAA's daily snow grid${g.k > 1.05 || g.k < 0.95 ? `, adjusted ${g.k > 1 ? "up" : "down"} ${Math.round(Math.abs(g.k - 1) * 100)}% to match nearby observers` : ""}` };
     const L = lifts?.[i];
     if (L?.errors?.length) (L.errors.every(e => /no lift-status adapter/.test(e)) ? noAdapter : issues).push(L.errors.every(e => /no lift-status adapter/.test(e)) ? loc.name : `${loc.name} lifts: ${L.errors.join("; ")}`);
-    const r = evaluate(loc, weather[loc.id], { today: todayIndex, station, avy, dec, lifts: L, manual: overrides[loc.id] || {}, roads, obs, rules });
+    const r = evaluate(loc, weather[loc.id], { today: todayIndex, station: ground || station, avy: A?.rated === false ? null : A, dec, alerts, lifts: L, manual: overrides[loc.id] || {}, roads, obs, rules });
     return { id: loc.id, name: loc.name, kind: loc.kind, region: loc.region, top: loc.top, base: loc.base ?? null, trailhead: loc.trailhead ?? null,
-      note: loc.note ?? null, dec: loc.dec ?? null, near: !!loc.near, nordic: !!loc.nordic, routes: loc.routes || [], skinTrack: loc.skinTrack ?? null, ...r };
+      note: loc.note ?? null, dec: loc.dec ?? null, near: !!loc.near, avyZone: !!A, measured: g?.near || [], nordic: !!loc.nordic, routes: loc.routes || [], skinTrack: loc.skinTrack ?? null, ...r };
   });
   if (noAdapter.length) issues.push(`No automatic lift status yet for ${noAdapter.join(", ")}. Verdicts there use snow and wind only.`);
-  return { generatedAt: new Date().toISOString(), todayIndex, regions, avalanche: avy, dec: dec && { date: dec.date, stake: dec.stake, avalanche: dec.avalanche, advisory: dec.advisory }, roads: roads || null, issues, locations: results };
+  return { generatedAt: new Date().toISOString(), todayIndex, regions, avalanche: avy && { ...avy, polygon: undefined }, dec: dec && { date: dec.date, stake: dec.stake, avalanche: dec.avalanche, advisory: dec.advisory }, roads: roads || null, issues, locations: results };
 }
 
 // Last good weather is kept in .cache/ (persisted between runs by actions/cache). If Open-Meteo doesn't
@@ -63,18 +68,22 @@ export async function build() {
   const issues = [];
   const settle = async (label, p) => { try { return await p; } catch (e) { issues.push(`${label}: ${e.message}`); return null; } };
 
-  // No SNOTEL, avalanche center or chain controls here: weather (incl. modeled snow depth), DEC notices and resort status.
-  let [weather, dec, ...lifts] = await Promise.all([
+  // Weather, DEC notices and avalanche center, NWS alerts, then resort status. Snow depth follows (it needs DEC's stake).
+  let [weather, dec, avy, alerts, ...lifts] = await Promise.all([
     settle("Open-Meteo", fetchWeather(locations)),
     settle("DEC backcountry page", fetchDec()),
+    settle("DEC avalanche center", fetchDecaf()),
+    settle("NWS alerts", fetchAlerts()),
     ...locations.map(l => fetchLiftStatus(l, overrides[l.id]).catch(e => ({ errors: [e.message] })))
   ]);
   weather = await withWeatherCache(weather, issues);
   if (!weather) throw new Error(`Weather is required and failed, and there's no recent cached copy. ${issues.join("; ")}`);
   dec = await withDecCache(dec, issues, new URL(".cache/dec.json", root));
-  const depths = null, avy = null, obs = null, roads = null;
+  const snow = await settle("Snow depth", fetchSnow(locations, { today: laDate(), stake: dec?.stake, path: new URL(".cache/snow.json", root), issues }));
+  if (snow) console.log(`Snow grid ${snow.date}, ${snow.observers} observers. Avalanche center: ${avy?.rated ? "rated" : "no current rating"}. NWS alerts that matter: ${alerts?.length ?? "?"}.`);
+  const depths = null, obs = null, roads = null;
 
-  const out = assemble({ regions, locations, overrides, weather, depths, avy, dec, obs, roads, lifts, issues, rules: region.rules });
+  const out = assemble({ regions, locations, overrides, weather, depths, avy, dec, snow, alerts, obs, roads, lifts, issues, rules: region.rules });
   await mkdir(new URL("public/", root), { recursive: true });
   await writeFile(new URL("public/data.json", root), JSON.stringify(out));
   for (const f of ["index.html", "app.js"]) await copyFile(new URL(`site/${f}`, root), new URL(`public/${f}`, root));

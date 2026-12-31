@@ -24,6 +24,9 @@ config/region.json        timezone and Adirondack rules (treeline ~4,500 ft, exp
 config/manual-status.json hand overrides, e.g. trail closures
 src/sources/openmeteo.js  hourly + daily weather at two points per spot, incl. freezing level, wind and modeled snow depth
 src/sources/dec.js        NYS DEC backcountry pages: Lake Colden stake, avalanche wording, advisories, trail notices
+src/sources/snow.js       NOAA snow grid corrected to nearby observers
+src/sources/avalanche.js  DEC avalanche center (avalanche.org)
+src/sources/alerts.js     National Weather Service alerts
 src/sources/resorts.js    iSkiNY regional snow reports (Adirondacks, Catskills, Hudson Valley)
 src/sources/regional.js   Ski Vermont, Jiminy Peak, Berkshire East, Butternut, Bousquet
 src/engine.js             the verdict rules, shared with Is Tahoe In
@@ -33,8 +36,9 @@ site/                     the page (index.html + app.js)
 
 Differences from Tahoe:
 
-- **DEC instead of an avalanche center.** DEC posts about weekly. When it words the danger as Considerable or higher, tours in avalanche terrain are a NO. A "stay out of the backcountry" notice is a NO for High Peaks and other remote tours, and a flag on easy-access trails. If the page can't be read, or is over 9 days old, avalanche-terrain tours can't be a YES. A storm between updates won't be in DEC's wording yet, so make your own call.
-- **Snow depth.** High Peaks tours start from DEC's Lake Colden stake (~2,750 ft), carried forward by modeled snow and melt. Everything else uses Open-Meteo's modeled depth, or the ski area's own base when it's higher.
+- **Avalanche danger, in order.** (1) DEC's avalanche center (DECAF, a 2026-27 pilot, `NYSAC` on avalanche.org) when it has a live rating. (2) DEC's weekly notice: Considerable or higher is a NO in avalanche terrain, and "stay out of the backcountry" is a NO for remote tours. (3) Between those, a red-flag check on the weather: a big storm load, new snow plus wind, or rain and thaw is a NO in avalanche terrain. The red-flag check is this site's own rule of thumb, not a forecast; the thresholds are in `RULES` in the engine.
+- **NWS alerts** are matched by zone and time. Blizzard, ice storm, high wind, extreme cold and avalanche warnings are a NO for tours; lesser ones are flags.
+- **Snow depth is measured where possible.** NOAA's daily SNODAS grid, scaled to nearby co-op and CoCoRaHS observers, DEC's Lake Colden stake and ADK's trailhead reading (`src/sources/snow.js`). A tour's nearest readings are on its page. If the grid is down, depths fall back to Open-Meteo's model.
 - **Ski areas without a base report** pass if 20% or more of their trails are open.
 - **Whiteface and Gore** refuse automated requests on their own sites, so they come from iSkiNY.
 - **No road checks.**
