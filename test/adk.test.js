@@ -5,8 +5,8 @@ import { readFileSync } from "node:fs";
 import { evaluate } from "../src/engine.js";
 import * as F from "./fixture.js";
 
-const { locations } = JSON.parse(readFileSync(new URL("../config/locations.json", import.meta.url)));
-const region = JSON.parse(readFileSync(new URL("../config/region.json", import.meta.url)));
+const { locations } = JSON.parse(readFileSync(new URL("./regions/is-adk-in/locations.json", import.meta.url)));
+const region = JSON.parse(readFileSync(new URL("./regions/is-adk-in/region.json", import.meta.url)));
 const loc = id => locations.find(l => l.id === id);
 // Sample weather plus a modeled snow depth (inches) at every hour.
 const wx = (l, depth = 30) => { const w = structuredClone(F.wx(l)); w.core.hours.depthIn = w.core.hours.time.map(() => depth); return w; };

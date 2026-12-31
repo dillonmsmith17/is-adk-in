@@ -4,10 +4,10 @@
 //      stake, and ADK's High Peaks Information Center trailhead reading.
 // SNODAS runs about a third low here in real snow, consistently within an area, so each spot's grid value is
 // scaled by what nearby observers measured. Checked on 69 observers left out one at a time (Dec 29-31, 2026):
-// average miss 3.1" raw, 1.9" corrected, and the low bias goes away.
+// average miss 3.1" raw, 2.0" corrected, and most of the low bias goes away.
 import { readFile, writeFile, mkdir } from "node:fs/promises";
 import { gunzipSync, gzipSync } from "node:zlib";
-import { get } from "../http.js";
+import { get, agent } from "../http.js";
 
 const COLS = 6935, X0 = -124.729166666662, Y0 = 52.8708333333312, PER = 120;    // SNODAS masked grid, 30 arc-seconds
 const BOX = { c0: Math.floor((-75.4 - X0) * PER), r0: Math.floor((Y0 - 45.0) * PER), w: 372, h: 372 }; // 41.9-45.0 N, 75.4-72.3 W
@@ -53,13 +53,13 @@ export function parseHpic(html) {
 
 export const km = (a, b) => Math.hypot((a.lat - b.lat) * 111, (a.lon - b.lon) * 111 * Math.cos(a.lat * Math.PI / 180));
 // How much to scale the grid at a point: nearby observed/grid ratios, weighted by distance, leaning on the regional average.
-export function correction(p, obs, { radius = 50, prior = 0.005, lo = 0.5, hi = 2 } = {}) {
+export function correction(p, obs, { radius = 50, prior = 0.005, lo = 0.5, hi = 1.8, cap = 1.5 } = {}) {
   const use = obs.filter(o => o !== p && o.depth >= 2 && o.grid >= 1);
   if (!use.length) return 1;
   const region = Math.min(1.8, Math.max(1, use.reduce((s, o) => s + o.depth, 0) / use.reduce((s, o) => s + o.grid, 0)));
   let n = prior * Math.log(region), w = prior;
   for (const o of use) { const d = km(p, o); if (d > radius) continue; const k = 1 / (d * d + 100); n += k * Math.log(Math.min(hi, Math.max(lo, o.depth / o.grid))); w += k; }
-  return Math.exp(n / w);
+  return Math.min(cap, Math.exp(n / w));   // capped: a few valley readings shouldn't inflate a summit miles away
 }
 
 export function spotDepths(locations, grids, observers, today) {
@@ -97,7 +97,7 @@ export async function fetchSnow(locations, { today, stake = null, path, now = Da
   const oldest = addDays(today, -7), want = new Set([today, addDays(today, -1), addDays(today, -2), addDays(today, -3), addDays(today, -4), ...extra.map(o => o.date)].filter(d => d >= oldest && d <= today));
   for (const d of want) {
     if (c.grids[d] || now - (c.tried[d] || 0) < 36e5) continue;
-    try { const r = await fetch(snodasUrl(d), { signal: AbortSignal.timeout(90000), headers: { "user-agent": "IsADKIn/0.1 (+https://github.com/dillonmsmith17/is-adk-in; ski conditions aggregator)" } }); if (!r.ok) throw new Error(`HTTP ${r.status}`); c.grids[d] = pack(cropFromTar(Buffer.from(await r.arrayBuffer()))); }
+    try { const r = await fetch(snodasUrl(d), { signal: AbortSignal.timeout(90000), headers: { "user-agent": agent() } }); if (!r.ok) throw new Error(`HTTP ${r.status}`); c.grids[d] = pack(cropFromTar(Buffer.from(await r.arrayBuffer()))); }
     catch (e) { c.tried[d] = now; if (d !== today) issues.push(`NOAA snow grid for ${d}: ${e.message}`); }
   }
   for (const d of Object.keys(c.grids)) if (d < oldest) delete c.grids[d];

@@ -3,7 +3,9 @@
     "Coordinates and elevations are approximate summit/upper-mountain points; Open-Meteo is called with the summit elevation so temps and snow are downscaled to it.",
     "trailhead = approx starting elevation for tours. core = [lo, hi] ft where most of the skiing happens; defaults to 25-85% of resort vertical or 30-100% of a tour's vertical.",
     "routes = approach roads checked for chain controls/closures. skinTrack = 'sheltered' or 'exposed' (starting guesses, tune these).",
-    "operator + adapter config: vail uses statusUrl; site uses the parser for this id in src/sources/resorts.js; alterra uses alterra.slug (v4.mtnfeed.com/resorts/<slug>.json) and alterra.areas, the MtnPowder mountain areas that make up this tile (Palisades splits Olympic Valley and Alpine this way)."
+    "operator + adapter config: vail uses statusUrl; site uses the parser for this id in src/sources/resorts-tahoe.js; alterra uses alterra.slug (v4.mtnfeed.com/resorts/<slug>.json) and alterra.areas, the MtnPowder mountain areas that make up this tile (Palisades splits Olympic Valley and Alpine this way).",
+    "roadSpan = the stretch of each road this spot needs, as a lat or lon range. A closure outside it is a note, not a NO.",
+    "zones = National Weather Service forecast zone and county, for alerts."
   ],
   "regions": [
     {
@@ -38,6 +40,10 @@
       "routes": [
         "I-80",
         "NV-431"
+      ],
+      "zones": [
+        "NVZ002",
+        "NVC031"
       ]
     },
     {
@@ -55,6 +61,10 @@
       "routes": [
         "I-80",
         "SR-267"
+      ],
+      "zones": [
+        "CAZ072",
+        "CAC061"
       ]
     },
     {
@@ -71,6 +81,10 @@
       "routes": [
         "I-80",
         "NV-431"
+      ],
+      "zones": [
+        "NVZ002",
+        "NVC031"
       ]
     },
     {
@@ -88,11 +102,15 @@
       "routes": [
         "I-80",
         "NV-431"
+      ],
+      "zones": [
+        "NVZ002",
+        "NVC031"
       ]
     },
     {
       "id": "palisades-olympic",
-      "name": "Palisades \u00b7 Olympic Valley",
+      "name": "Palisades · Olympic Valley",
       "kind": "resort",
       "region": "west",
       "lat": 39.192,
@@ -116,11 +134,24 @@
           "KT Peak",
           "Terrain Parks"
         ]
+      },
+      "zones": [
+        "CAZ133",
+        "CAC061"
+      ],
+      "roadSpan": {
+        "SR-89": {
+          "lat": [
+            39.165,
+            39.34
+          ],
+          "via": "Come in from Truckee or Tahoe City."
+        }
       }
     },
     {
       "id": "palisades-alpine",
-      "name": "Palisades \u00b7 Alpine",
+      "name": "Palisades · Alpine",
       "kind": "resort",
       "region": "west",
       "lat": 39.1645,
@@ -140,6 +171,19 @@
           "Scott/Lakeview Peak",
           "Sherwood Bowl"
         ]
+      },
+      "zones": [
+        "CAZ072",
+        "CAC061"
+      ],
+      "roadSpan": {
+        "SR-89": {
+          "lat": [
+            39.165,
+            39.34
+          ],
+          "via": "Come in from Truckee or Tahoe City."
+        }
       }
     },
     {
@@ -156,7 +200,20 @@
       "routes": [
         "I-80",
         "SR-89"
-      ]
+      ],
+      "zones": [
+        "CAZ072",
+        "CAC061"
+      ],
+      "roadSpan": {
+        "SR-89": {
+          "lat": [
+            39.06,
+            39.34
+          ],
+          "via": "Come in from Tahoe City."
+        }
+      }
     },
     {
       "id": "silver-peak",
@@ -173,7 +230,20 @@
       "routes": [
         "I-80",
         "SR-89"
-      ]
+      ],
+      "zones": [
+        "CAZ133",
+        "CAC061"
+      ],
+      "roadSpan": {
+        "SR-89": {
+          "lat": [
+            39.165,
+            39.34
+          ],
+          "via": "Come in from Truckee or Tahoe City."
+        }
+      }
     },
     {
       "id": "ellis-peak",
@@ -190,7 +260,20 @@
       "routes": [
         "I-80",
         "SR-89"
-      ]
+      ],
+      "zones": [
+        "CAZ072",
+        "CAC061"
+      ],
+      "roadSpan": {
+        "SR-89": {
+          "lat": [
+            39.06,
+            39.34
+          ],
+          "via": "Come in from Tahoe City."
+        }
+      }
     },
     {
       "id": "rubicon",
@@ -207,7 +290,20 @@
       "routes": [
         "I-80",
         "SR-89"
-      ]
+      ],
+      "zones": [
+        "CAZ072",
+        "CAC017"
+      ],
+      "roadSpan": {
+        "SR-89": {
+          "lat": [
+            38.985,
+            39.34
+          ],
+          "via": "Come in from Tahoe City."
+        }
+      }
     },
     {
       "id": "jakes",
@@ -224,7 +320,20 @@
       "routes": [
         "I-80",
         "SR-89"
-      ]
+      ],
+      "zones": [
+        "CAZ072",
+        "CAC017"
+      ],
+      "roadSpan": {
+        "SR-89": {
+          "lat": [
+            38.955,
+            39.34
+          ],
+          "via": "Come in from Tahoe City."
+        }
+      }
     },
     {
       "id": "sugar-bowl",
@@ -239,6 +348,10 @@
       "operator": "site",
       "routes": [
         "I-80"
+      ],
+      "zones": [
+        "CAZ133",
+        "CAC061"
       ]
     },
     {
@@ -254,6 +367,10 @@
       "operator": "site",
       "routes": [
         "I-80"
+      ],
+      "zones": [
+        "CAZ133",
+        "CAC057"
       ]
     },
     {
@@ -269,6 +386,10 @@
       "operator": "site",
       "routes": [
         "I-80"
+      ],
+      "zones": [
+        "CAZ133",
+        "CAC057"
       ]
     },
     {
@@ -284,6 +405,10 @@
       "operator": "site",
       "routes": [
         "I-80"
+      ],
+      "zones": [
+        "CAZ072",
+        "CAC057"
       ]
     },
     {
@@ -300,6 +425,10 @@
       "skinTrack": "exposed",
       "routes": [
         "I-80"
+      ],
+      "zones": [
+        "CAZ133",
+        "CAC057"
       ]
     },
     {
@@ -316,6 +445,10 @@
       "skinTrack": "sheltered",
       "routes": [
         "I-80"
+      ],
+      "zones": [
+        "CAZ133",
+        "CAC061"
       ]
     },
     {
@@ -332,6 +465,10 @@
       "statusUrl": "https://www.skiheavenly.com/the-mountain/mountain-conditions/terrain-and-lift-status.aspx",
       "routes": [
         "US-50"
+      ],
+      "zones": [
+        "CAZ072",
+        "CAC017"
       ]
     },
     {
@@ -348,8 +485,29 @@
       "statusUrl": "https://www.kirkwood.com/the-mountain/mountain-conditions/terrain-and-lift-status.aspx",
       "routes": [
         "US-50",
+        "SR-89",
         "SR-88"
-      ]
+      ],
+      "zones": [
+        "CAZ136",
+        "CAC003"
+      ],
+      "roadSpan": {
+        "SR-88": {
+          "lon": [
+            -120.1,
+            -119.93
+          ],
+          "via": "Come in from Meyers over Luther Pass."
+        },
+        "SR-89": {
+          "lat": [
+            38.76,
+            38.88
+          ],
+          "via": "Luther Pass is open."
+        }
+      }
     },
     {
       "id": "sierra",
@@ -364,6 +522,10 @@
       "operator": "site",
       "routes": [
         "US-50"
+      ],
+      "zones": [
+        "CAZ136",
+        "CAC017"
       ]
     },
     {
@@ -381,7 +543,20 @@
       "routes": [
         "US-50",
         "SR-89"
-      ]
+      ],
+      "zones": [
+        "CAZ072",
+        "CAC017"
+      ],
+      "roadSpan": {
+        "SR-89": {
+          "lat": [
+            38.9,
+            38.945
+          ],
+          "via": "Come in from South Lake."
+        }
+      }
     },
     {
       "id": "echo",
@@ -397,6 +572,10 @@
       "skinTrack": "sheltered",
       "routes": [
         "US-50"
+      ],
+      "zones": [
+        "CAZ136",
+        "CAC017"
       ]
     },
     {
@@ -414,7 +593,20 @@
       "routes": [
         "US-50",
         "SR-89"
-      ]
+      ],
+      "zones": [
+        "CAZ072",
+        "CAC017"
+      ],
+      "roadSpan": {
+        "SR-89": {
+          "lat": [
+            38.76,
+            38.88
+          ],
+          "via": "Come in from Meyers."
+        }
+      }
     },
     {
       "id": "carson-pass",
@@ -430,8 +622,29 @@
       "skinTrack": "exposed",
       "routes": [
         "US-50",
+        "SR-89",
         "SR-88"
-      ]
+      ],
+      "zones": [
+        "CAZ072",
+        "CAC003"
+      ],
+      "roadSpan": {
+        "SR-88": {
+          "lon": [
+            -120.02,
+            -119.93
+          ],
+          "via": "Come in from Meyers over Luther Pass."
+        },
+        "SR-89": {
+          "lat": [
+            38.76,
+            38.88
+          ],
+          "via": "Luther Pass is open."
+        }
+      }
     }
   ]
 }

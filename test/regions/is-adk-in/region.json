@@ -1,0 +1,55 @@
+{
+  "_notes": [
+    "Everything that makes this site this site. The code is shared with its sister (npm run sync), so region differences belong here, in locations.json and in site/theme.css.",
+    "sources: snow = snodas | snotel, avalanche = an avalanche.org center id, dec = NYS DEC pages, roads = caltrans, alerts = NWS states.",
+    "rules override the defaults in src/engine.js. Adirondack treeline sits around 4,000-4,500 ft, so exposure and bands are far lower than in the Sierra."
+  ],
+  "id": "is-adk-in",
+  "name": "Is ADK In?",
+  "lead": "Is ADK",
+  "place": "the Adirondacks",
+  "all": "All of the Dacks",
+  "repo": "dillonmsmith17/is-adk-in",
+  "url": "https://dillonmsmith17.github.io/is-adk-in/",
+  "tagline": [
+    "Skin tracks",
+    "Slides",
+    "Ski areas"
+  ],
+  "signature": "Adirondack Park · 46 High Peaks · 6 million acres",
+  "description": "Is it worth skiing in the Adirondacks today? A yes or no for every tour and ski area from Lake Placid to the Catskills, with the reasons.",
+  "themeColor": [
+    "#EDF1F3",
+    "#0E1814"
+  ],
+  "sister": {
+    "name": "Is Tahoe In?",
+    "url": "https://dillonmsmith17.github.io/is-tahoe-in/"
+  },
+  "near": {
+    "label": "Near Schenectady",
+    "hash": "near"
+  },
+  "timezone": "America/New_York",
+  "sources": {
+    "snow": "snodas",
+    "avalanche": "NYSAC",
+    "avalancheByZone": true,
+    "dec": true,
+    "alerts": "NY,VT,MA"
+  },
+  "avalancheName": "DEC's avalanche center",
+  "limits": [
+    "DEC's avalanche center is a pilot this winter and only covers the High Peaks. Everywhere else, avalanche red flags come from the weather alone.",
+    "The snow grid is about half a mile per square. It can't see a scoured ridge or a loaded gully.",
+    "Whiteface and Gore don't allow automated reads of their own sites, so their numbers come from the iSkiNY report.",
+    "Skier observations need a login, so they're linked, not used."
+  ],
+  "rules": {
+    "exposedElev": 4000,
+    "atlElev": 4500,
+    "ntlElev": 3500,
+    "noAvyText": "DEC's new avalanche center covers the High Peaks but has no current rating here. Make your own stability call.",
+    "utcOffset": "-05:00"
+  }
+}

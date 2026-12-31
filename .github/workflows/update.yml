@@ -2,53 +2,69 @@ name: Update conditions
 
 on:
   schedule:
-    - cron: "7,37 * * * *"   # every 30 min, offset from the top of the hour
+    # GitHub skips most scheduled runs when it's busy, so ask often. The first step skips the run if the site is already fresh.
+    - cron: "4,19,34,49 * * * *"
   workflow_dispatch: {}
   push:
     branches: [main]
+  pull_request: {}
 
 permissions:
   contents: read
-  pages: write
-  id-token: write
 
 concurrency:
-  group: pages
-  cancel-in-progress: true
+  group: ${{ github.event_name == 'pull_request' && github.ref || 'pages' }}
+  cancel-in-progress: ${{ github.event_name != 'schedule' }}
 
 jobs:
   build:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
+    outputs:
+      go: ${{ steps.fresh.outputs.go }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 20
-      - run: npm test
-      - name: Probe data sources
-        if: github.event_name != 'schedule'
-        run: npm run probe
-        continue-on-error: true
-      - name: Restore last good weather
+      - name: Skip scheduled runs when the site is under 25 minutes old
+        id: fresh
+        run: |
+          go=true
+          if [ "${{ github.event_name }}" = "schedule" ]; then
+            url=$(node -p "require('./config/region.json').url")
+            age=$(curl -fsS -m 20 "${url}data.json?t=$(date +%s)" | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{try{console.log(Math.round((Date.now()-new Date(JSON.parse(s).generatedAt))/60000))}catch{console.log(999)}})' || echo 999)
+            echo "Site is ${age} minutes old"; [ "${age:-999}" -lt 25 ] && go=false
+          fi
+          echo "go=$go" >> "$GITHUB_OUTPUT"
+      - if: steps.fresh.outputs.go == 'true'
+        run: npm test
+      - name: Restore last good data
+        if: steps.fresh.outputs.go == 'true' && github.event_name != 'pull_request'
         uses: actions/cache/restore@v4
         with:
           path: .cache
           key: weather-${{ github.run_id }}
           restore-keys: weather-
-      - run: npm run build
-      - name: Save weather for the next run
-        if: always() && hashFiles('.cache/weather.json') != ''
+      - if: steps.fresh.outputs.go == 'true' && github.event_name != 'pull_request'
+        run: npm run build
+      - name: Save data for the next run
+        if: always() && steps.fresh.outputs.go == 'true' && github.event_name != 'pull_request' && hashFiles('.cache/weather.json') != ''
         uses: actions/cache/save@v4
         with:
           path: .cache
-          key: weather-${{ github.run_id }}
-      - uses: actions/configure-pages@v5
-      - uses: actions/upload-pages-artifact@v3
+          key: weather-${{ github.run_id }}-${{ github.run_attempt }}
+      - if: steps.fresh.outputs.go == 'true' && github.event_name != 'pull_request'
+        uses: actions/upload-pages-artifact@v3
         with:
           path: public
   deploy:
     needs: build
+    if: needs.build.outputs.go == 'true' && github.event_name != 'pull_request'
     runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}

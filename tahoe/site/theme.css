@@ -1,0 +1,32 @@
+/* Is Tahoe In?: the back bumper of a Subaru in the Alpine lot. A YES is fresh lake-blue vinyl. A NO is a blank
+   white sticker nobody peeled. The big oval is the one everybody has. */
+@font-face{font-family:Rubik;src:url(assets/display.woff2) format("woff2");font-weight:300 900;font-style:italic;font-display:swap}
+@font-face{font-family:Figtree;src:url(assets/body.woff2) format("woff2");font-weight:300 900;font-display:swap}
+:root{
+  --bg:#EEF3F8;--card:#FFFFFF;--ink:#0B2340;--muted:#4C6078;--line:#D3DEEA;--soft:#DCE9F7;--vinyl:#FFFFFF;--blue:#0050B5;
+  --accent:#0050B5;--accent-ink:#0050B5;--faint:#9FB0C2;--faint-ink:#62748A;--link:#0050B5;--focus:#F08A00;--good:#0050B5;--warn:#9A4F00;--bad:#B3261E;--rain:#17806D;--lake:#A9CDEE;
+  --danger:#C4161C;--danger-ink:#FFFFFF;--flag:#FFB55A;--flag-ink:#331C00;--chip:#0050B5;--chip-ink:#FFFFFF;--chip-r:999px;
+  --display:"Rubik","Arial Black","Helvetica Neue",sans-serif;--body:"Figtree",system-ui,-apple-system,"Segoe UI",sans-serif}
+@media (prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#061629;--card:#0E2747;--ink:#E6EEF7;--muted:#A5B6CB;--line:#24436A;--soft:#173A63;--vinyl:#F4F8FC;--accent:#4F9BFF;--accent-ink:#7DB6FF;--faint:#57708F;--faint-ink:#93A9C2;--link:#8CC0FF;--focus:#FFB55A;--good:#8CC0FF;--warn:#FFC078;--bad:#FF8A80;--rain:#54D0B5;--lake:#1E5C9E;--chip:#4F9BFF;--chip-ink:#04132A}}
+h1,h2,.bn,.bq,.chip,.verdict,.name,.fig b,.next b,.back,.badge,.call,.stat dd,.ov,.shield,.sig,.arrow,.share,.mapcard b{font-style:italic}
+.post{display:flex;flex-direction:column;align-items:center;width:100%}
+.bumper{width:min(100%,480px);aspect-ratio:1.9/1;border-radius:50%;background:var(--vinyl);display:grid;place-items:center;transform:rotate(-2.5deg);box-shadow:inset 0 0 0 clamp(7px,2vw,11px) var(--vinyl),inset 0 0 0 clamp(12px,3.2vw,18px) var(--blue),0 8px 18px -8px rgba(11,35,64,.4)}
+.bumper h1{color:var(--blue);font-weight:900;font-size:clamp(72px,22vw,118px);letter-spacing:-.02em;line-height:.82}
+.bumper h1 small{font-size:.42em;font-weight:800;letter-spacing:0;margin-bottom:.06em}
+.arrow{font-family:var(--display);font-weight:800;font-size:clamp(24px,6.6vw,34px);line-height:1.1;margin-top:18px;color:var(--ink)}.arrow b{font-weight:900;color:var(--accent-ink)}
+.bets h2,.region h2{font-weight:900;font-size:clamp(24px,5.4vw,31px)}
+.bet{background:var(--blue);color:#FFF;border-radius:9px;box-shadow:inset 0 0 0 3px var(--blue),inset 0 0 0 5px #FFF,0 0 0 3px var(--vinyl),0 8px 16px -8px rgba(11,35,64,.5);padding:14px 18px;margin:3px}
+.bn{font-weight:800}.bw{color:#DCE9FF}.bq{font-weight:900}
+.chip,.share{font-weight:700}
+.region-head{padding-bottom:12px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='8'%3E%3Cpath d='M0 4Q10 0 20 4T40 4' fill='none' stroke='%232B8FD6' stroke-width='2'/%3E%3C/svg%3E") bottom/40px 8px repeat-x}
+.back,.panel h2{font-weight:800}.panel h2{color:var(--accent-ink)}
+.tile{padding:15px 15px 12px;border-radius:9px;color:var(--ink);background:var(--card);box-shadow:inset 0 0 0 4px var(--card),inset 0 0 0 6px var(--line),0 6px 14px -8px rgba(11,35,64,.3)}
+.tile.no .verdict{color:var(--faint-ink)}.tile.no .fig,.tile.no .next{color:var(--muted)}.tile.no .fig b{color:var(--ink)}
+.tile.yes{background:var(--blue);color:#FFF;box-shadow:inset 0 0 0 4px var(--blue),inset 0 0 0 6px #FFF,0 0 0 3px var(--vinyl),0 8px 16px -6px rgba(11,35,64,.5)}
+.name{font-weight:700}.verdict{font-weight:900;font-size:56px;letter-spacing:-.02em}
+.meta{border-top:1px solid var(--line)}.tile.yes .meta{border-color:rgba(255,255,255,.4)}.fig b,.next b{font-weight:900}
+.d-head h1,.prose h1{font-weight:900}.prose h2,.call,.stat dd,.ov,.mapcard b,.shield{font-weight:800}
+.badge{padding:.1em .34em .13em;border-radius:14px;transform:rotate(-3deg);font-weight:900;background:#FFF;color:#62748A;box-shadow:inset 0 0 0 6px #FFF,inset 0 0 0 9px #A9B4C0,0 0 0 4px var(--vinyl),0 10px 20px -8px rgba(11,35,64,.45)}
+.badge.yes{background:var(--blue);color:#FFF;box-shadow:inset 0 0 0 6px var(--blue),inset 0 0 0 9px #FFF,0 0 0 4px var(--vinyl),0 10px 20px -8px rgba(11,35,64,.5)}
+.panel{box-shadow:0 1px 2px rgba(11,35,64,.1)}
+.sig{font-weight:800}

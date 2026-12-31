@@ -1,16 +1,18 @@
 // Small fetch helper: timeout, retries with backoff, identifiable user agent.
-const UA = "IsADKIn/0.1 (+https://github.com/dillonmsmith17/is-adk-in; ski conditions aggregator)";
-const BROWSER_UA = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36";
+// Every request says who we are. setAgent() puts the site's own name on it.
+let UA = "IsItIn/1.0 (+https://github.com/dillonmsmith17; ski conditions aggregator)";
+export const setAgent = (name, repo) => { UA = `${name.replace(/[^A-Za-z]/g, "")}/1.0 (+https://github.com/${repo}; ski conditions aggregator)`; };
+export const agent = () => UA;
 
 // retryDelays: seconds to wait before each retry (last value repeats). Network errors carry their cause code.
-export async function get(url, { type = "json", timeoutMs = 20000, retries = 1, retryDelays = [1.5], browser = false, body = null } = {}) {
+export async function get(url, { type = "json", timeoutMs = 20000, retries = 1, retryDelays = [1.5], body = null } = {}) {
   const delay = a => retryDelays[Math.min(a, retryDelays.length - 1)] * 1000;
   let lastErr;
   for (let attempt = 0; attempt <= retries; attempt++) {
     const ctrl = new AbortController();
     const t = setTimeout(() => ctrl.abort(), timeoutMs);
     try {
-      const headers = { "user-agent": browser ? BROWSER_UA : UA, accept: type === "json" ? "application/json" : "text/html,*/*" };
+      const headers = { "user-agent": UA, accept: type === "json" ? "application/json" : "text/html,*/*" };
       if (body) headers["content-type"] = "application/json";
       const res = await fetch(url, { signal: ctrl.signal, headers, method: body ? "POST" : "GET", body: body ? JSON.stringify(body) : undefined });
       if (res.status === 429 && attempt < retries) {

@@ -1,0 +1,15 @@
+{
+  "name": "is-it-in",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Yes/no ski conditions. One engine, one site per region.",
+  "type": "module",
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "build": "node src/build.js",
+    "demo": "node scripts/demo.js",
+    "test": "node --test test/*.test.js",
+    "sync": "node scripts/sync.js",
+    "serve": "npx --yes serve public"
+  }
+}

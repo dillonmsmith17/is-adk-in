@@ -43,7 +43,7 @@ test("no cache at all returns null", async () => {
 });
 
 test("a spot missing from reused weather is left off with a note, not a failed build", () => {
-  const { regions, locations } = JSON.parse(readFileSync(new URL("../config/locations.json", import.meta.url)));
+  const { regions, locations } = JSON.parse(readFileSync(new URL("./regions/is-adk-in/locations.json", import.meta.url)));
   const [a, b] = locations.filter(l => l.kind === "resort"), issues = [];
   const out = assemble({ regions, locations: [a, b], weather: { [b.id]: F.wx(b) }, lifts: [{ liftsOpen: 1, source: "wrong" }, { liftsOpen: 7, source: "right" }], issues });
   assert.deepEqual(out.locations.map(l => l.id), [b.id]); assert.equal(out.locations[0].lifts.source, "right");
