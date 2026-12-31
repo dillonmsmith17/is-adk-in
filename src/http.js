@@ -1,5 +1,5 @@
 // Small fetch helper: timeout, retries with backoff, identifiable user agent.
-const UA = "IsTahoeIn/0.1 (+https://github.com/dillonmsmith17/is-tahoe-in; conditions aggregator, polls every 30 min)";
+const UA = "IsADKIn/0.1 (+https://github.com/dillonmsmith17/is-adk-in; ski conditions aggregator)";
 const BROWSER_UA = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Safari/537.36";
 
 // retryDelays: seconds to wait before each retry (last value repeats). Network errors carry their cause code.
