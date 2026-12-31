@@ -6,6 +6,7 @@ import { get } from "../http.js";
 import { RESORT_SOURCES } from "./resorts-tahoe.js";
 import { fetchResortStatus } from "./resorts.js";
 import { REGIONAL, fetchRegional } from "./regional.js";
+import { fetchRoyalGorge, fetchDewey, parseVailNordic } from "./nordic.js";
 
 /* ---------- Vail Resorts (Heavenly, Northstar, Kirkwood) ---------- */
 // Vail's terrain-and-lift-status pages embed `FR.TerrainStatusFeed = {...}` twice: once with numeric
@@ -124,15 +125,22 @@ export async function fetchSite(id) {
   return src.parse(bodies);
 }
 
+// Kirkwood and its Nordic center share a page, so fetch it once.
+const vailPages = new Map();
+const vailPage = url => { if (!vailPages.has(url)) vailPages.set(url, get(url, { type: "html" })); return vailPages.get(url); };
+
 const ADAPTERS = {
   site: loc => fetchSite(loc.id),
-  vail: async loc => parseVail(await get(loc.statusUrl, { type: "html" })),
+  vail: async loc => parseVail(await vailPage(loc.statusUrl)),
+  vailnordic: async loc => parseVailNordic(extractAllAssignedJson(await vailPage(loc.statusUrl), "TerrainStatusFeed")),
+  royalgorge: fetchRoyalGorge, dewey: fetchDewey,
+  snowonly: async () => ({ manualOpen: null, dayLevel: true, source: "snow and weather only" }),
   alterra: async loc => parseAlterra(await fetchAlterraFeed(loc.alterra.slug), loc.alterra.areas),
   iskiny: fetchResortStatus,
   ...Object.fromEntries(REGIONAL.map(k => [k, fetchRegional]))
 };
 // These report whether a hill is open that day, not lift by lift, so the hour doesn't matter.
-const DAY_LEVEL = new Set(["iskiny", "skivermont", "jiminy"]);
+const DAY_LEVEL = new Set(["iskiny", "skivermont", "jiminy", "royalgorge", "dewey"]);
 
 /* ---------- Combine ---------- */
 export function applyManual(status, manual) {
@@ -167,6 +175,7 @@ const addDays = (d, n) => new Date(Date.parse(d + "T12:00:00Z") + n * 864e5).toI
 export function resolveLifts(status, memo = {}, { date, hour }) {
   const s = status && !status.errors ? status : null, m = { ...memo };
   if (!status) return { status: null, memo: m };
+  if (s?.trailBoard) return { status: s.manualOpen || (hour >= LIFT_HOURS.settled && hour <= LIFT_HOURS.to) ? s : { ...s, manualOpen: null }, memo: m };
   const running = (s?.liftsOpen ?? 0) > 0, daytime = hour >= LIFT_HOURS.from && hour <= LIFT_HOURS.to;
   const slim = x => ({ ...x, lifts: undefined });
   const recent = (r, days) => r && r.date >= addDays(date, -days) ? r : null;

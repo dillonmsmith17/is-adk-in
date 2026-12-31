@@ -1,6 +1,8 @@
 # Is ADK In?
 
-Yes or no for backcountry tours and ski areas in the Adirondacks and within about two hours of Schenectady. A sister site to [Is Tahoe In?](https://github.com/dillonmsmith17/is-tahoe-in), on the same engine.
+Is it worth skiing in the Adirondacks today? A yes or no for every tour and ski area from Lake Placid to the Catskills, with the reasons.
+
+**Live: https://dillonmsmith17.github.io/is-adk-in/** · Sister site: [Is Tahoe In?](https://dillonmsmith17.github.io/is-tahoe-in/)
 
 ## Spots
 
@@ -14,45 +16,52 @@ Yes or no for backcountry tours and ski areas in the Adirondacks and within abou
 - **Berkshires & Taconics:** Jiminy Peak, Bousquet, Berkshire East, Catamount, Butternut, Thunderbolt Trail, Petersburg Pass
 - **Southern Vermont:** Mount Snow, Stratton, Bromley, Magic Mountain, Dutch Hill Glades, Hogback / Mt. Olga
 
-All of it lives in `config/locations.json` (coordinates, elevations, skin-track exposure, minimum base per tour). Elevations are approximate; tune them. `near: true` puts a spot under the "Near Schenectady" filter; share that view with `#near` on the end of the link.
+Everything about a spot is in `config/locations.json`. Elevations and coordinates are approximate.
 
-## Data
+## How it fits together
 
 ```
-config/locations.json     spots, elevations, per-tour minimum base, exposure, where each lift status comes from
-config/region.json        timezone and Adirondack rules (treeline ~4,500 ft, exposure from 4,000 ft)
-config/manual-status.json hand overrides, e.g. trail closures
-src/sources/openmeteo.js  hourly + daily weather at two points per spot, incl. freezing level, wind and modeled snow depth
-src/sources/dec.js        NYS DEC backcountry pages: Lake Colden stake, avalanche wording, advisories, trail notices
-src/sources/snow.js       NOAA snow grid corrected to nearby observers
-src/sources/avalanche.js  DEC avalanche center (avalanche.org)
-src/sources/alerts.js     National Weather Service alerts
-src/sources/resorts.js    iSkiNY regional snow reports (Adirondacks, Catskills, Hudson Valley)
-src/sources/regional.js   Ski Vermont, Jiminy Peak, Berkshire East, Butternut, Bousquet
-src/engine.js             the verdict rules, shared with Is Tahoe In
-src/build.js              runs everything, writes public/data.json, copies the site
-site/                     the page (index.html + app.js)
+sources  ->  engine  ->  report  ->  pages
+src/sources/  src/engine.js  src/report.js  src/pages.js + site/render.js
 ```
 
-Differences from Tahoe:
+- **Sources** each fetch and parse one thing. Any of them can fail: the build carries on, says so on the site, and falls back to the last good reading where that's safe.
+- **The engine** is a pure function: one spot's data in, a verdict for today and the next two days out, with every check it ran.
+- **Pages** are pre-rendered at build time by the same `render.js` the browser uses, so they work without JavaScript, share well and stay in step. The browser then refreshes the data, rolls the day over at midnight and runs the filters. A service worker keeps the last copy for the trailhead.
 
-- **Avalanche danger, in order.** (1) DEC's avalanche center (DECAF, a 2026-27 pilot, `NYSAC` on avalanche.org) when it has a live rating. (2) DEC's weekly notice: Considerable or higher is a NO in avalanche terrain, and "stay out of the backcountry" is a NO for remote tours. (3) Between those, a red-flag check on the weather: a big storm load, new snow plus wind, or rain and thaw is a NO in avalanche terrain. The red-flag check is this site's own rule of thumb, not a forecast; the thresholds are in `RULES` in the engine.
-- **NWS alerts** are matched by zone and time. Blizzard, ice storm, high wind, extreme cold and avalanche warnings are a NO for tours; lesser ones are flags.
-- **Snow depth is measured where possible.** NOAA's daily SNODAS grid, scaled to nearby co-op and CoCoRaHS observers, DEC's Lake Colden stake and ADK's trailhead reading (`src/sources/snow.js`). A tour's nearest readings are on its page. If the grid is down, depths fall back to Open-Meteo's model.
-- **Ski areas without a base report** pass if 20% or more of their trails are open.
-- **Whiteface and Gore** refuse automated requests on their own sites, so they come from iSkiNY.
-- **No road checks.**
+| | |
+|---|---|
+| Weather | Open-Meteo, hourly at two elevations per spot |
+| Snow depth | NOAA SNODAS grid, corrected to nearby co-op and CoCoRaHS observers, DEC's Lake Colden stake and ADK's trailhead reading |
+| Avalanche | DEC's avalanche center (avalanche.org, `NYSAC`), then DEC's weekly notice, then a weather red-flag check |
+| Lifts | iSkiNY, Ski Vermont, Jiminy Peak, Berkshire East, Butternut, Bousquet |
+| Alerts | National Weather Service, by zone |
+
+Rules worth knowing:
+
+- Lift boards read "closed" all night. Off-hours the site uses the last daytime reading and marks it unconfirmed.
+- If something that matters can't be read, the answer is never YES.
+- At Considerable, a tour can be a YES with the advice to keep it low-angle or do a snow test. High and Extreme are a NO.
+
+## One codebase, two sites
+
+Both sites share everything except `config/`, `site/theme.css`, `site/assets/` and this file. Edit shared code in either checkout, then:
+
+```
+npm run sync -- ../is-tahoe-in
+```
+
+That copies it across and stamps `core.lock` in both. Tests fail if shared code changes without a sync.
 
 ## Run it
 
 Node 20+, no dependencies.
 
 ```
-npm test          # engine, iSkiNY parser and ADK rules (offline)
-npm run demo      # build public/ from sample weather + a saved iSkiNY report
-npm run probe     # check the live sources
+npm test          # engine, every parser against real saved pages, and the pages themselves
+npm run demo      # build public/ from sample weather, offline
 npm run build     # real build
 npm run serve     # preview public/
 ```
 
-GitHub Actions builds and deploys to Pages on every push and on a schedule, keeping the last good weather if Open-Meteo doesn't answer.
+GitHub Actions builds and deploys on every push and on a schedule. GitHub runs schedules late when it's busy, so updates can be hours apart. The page always shows its age.

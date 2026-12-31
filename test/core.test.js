@@ -8,6 +8,7 @@ import { resolveLifts } from "../src/sources/lifts.js";
 import { parseHomewood } from "../src/sources/resorts-tahoe.js";
 import { evaluate, closureBlocks } from "../src/engine.js";
 import { assemble, logDay, localNow, bannerFor } from "../src/build.js";
+import { report } from "../src/report.js";
 import * as R from "../site/render.js";
 import * as F from "./fixture.js";
 
@@ -74,7 +75,7 @@ test("after midnight, yesterday's 'tomorrow' becomes today; after three days the
 });
 test("front page has a tile for every spot, and filters narrow it", () => {
   const c = h => (h.match(/class="tile /g) || []).length, now = at(0, 20);
-  assert.equal(c(R.home(data, { now })), cfg.locations.length); assert.equal(c(R.home(data, { now, kind: "tour" })), cfg.locations.filter(l => l.kind === "tour").length);
+  assert.equal(c(R.home(data, { now })), cfg.locations.length); assert.equal(c(R.home(data, { now, kind: "tour" })), cfg.locations.filter(l => R.cat(l) === "tour").length);
   assert.equal(c(R.home(data, { now, only: true })), data.locations.filter(l => l.days[0].yes).length); assert.equal((R.home(data, { now }).match(/<h1/g) || []).length, 1);
 });
 test("every page renders on every day with no holes in it", () => {
@@ -95,4 +96,9 @@ test("a storm closure today doesn't make the weekend a NO, and Extreme today doe
   const t = tl("castle-peak"), w = structuredClone(F.wx(t)); w.top.days[6].snow = 20;
   const q = evaluate(t, w, { today: 6, avy: { atl: 5, ntl: 5, btl: 5, tomorrow: { atl: 3, ntl: 3, btl: 3 } }, station: { depth: 60, elev: null, date: "x" } });
   assert.equal(q.days[0].yes, false); assert.equal(q.days[2].yes, false); assert.ok(q.days[2].trace.some(x => /red flag/.test(x.t)));
+});
+test("on a tour, avalanche danger is the headline reason even under a blizzard warning and a closed road", () => {
+  const t = tl("castle-peak"), w = F.wx(t), day = w.core.days[6].date, alerts = [{ event: "Blizzard Warning", kind: "stop", from: `${day}T00:00:00Z`, to: `${day}T23:59:00Z`, zones: t.zones, headline: "b" }];
+  const r = evaluate(t, w, { today: 6, alerts, roads: { 80: { status: "CLOSED" } }, avy: { atl: 5, ntl: 5, btl: 5 }, station: { depth: 60, elev: null, date: "x" } });
+  assert.equal(r.why, "Extreme avy danger"); assert.match(r.qual, /out from under it/); assert.ok(r.flags.some(f => f.text === "Extreme avy danger")); assert.match(report(t, r.days[0]), /danger is Extreme/);
 });

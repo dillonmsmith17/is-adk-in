@@ -77,7 +77,7 @@ export function spotDepths(locations, grids, observers, today) {
     const near = Object.values(latest).filter(o => (Date.parse(today) - Date.parse(o.date)) / 864e5 <= 4).map(o => ({ name: o.name, depth: o.depth, date: o.date, mi: Math.round(km(l, o) / 1.609) })).filter(o => o.mi <= 20).sort((a, b) => a.mi - b.mi).slice(0, 3);
     out[l.id] = { depth: Math.round(g * k * 10) / 10, raw: Math.round(g * 10) / 10, k: Math.round(k * 100) / 100, date, rise3: rise(3), rise2: rise(2), near };
   }
-  return { date, observers: obs.length, spots: out };
+  return { date, observers: obs.length, checked: obs.length >= 10, spots: out };
 }
 
 const pack = a => gzipSync(Buffer.from(a.buffer, a.byteOffset, a.byteLength)).toString("base64");
@@ -89,9 +89,9 @@ export async function fetchSnow(locations, { today, stake = null, path, now = Da
   try { c = { ...c, ...JSON.parse(await readFile(path, "utf8")) }; } catch { /* first run */ }
   if (now - c.obsAt > 3 * 36e5) {
     const urls = ["NY_COOP", "NY_COCORAHS", "VT_COOP", "VT_COCORAHS", "MA_COOP", "MA_COCORAHS"].flatMap(n => [addDays(today, -1), today].map(d => `https://mesonet.agron.iastate.edu/api/1/daily.geojson?date=${d}&network=${n}`));
-    const got = [];
-    for (const u of urls) try { got.push(...parseObservers(await get(u, { timeoutMs: 30000 }))); } catch { /* one network short is fine */ }
-    if (got.length) { c.obs = got; c.obsAt = now; } else issues.push("Snow observers didn't load; using the last readings.");
+    const got = []; let err;
+    for (const u of urls) { try { got.push(...parseObservers(await get(u, { timeoutMs: 15000, retries: 0 }))); } catch (e) { err = e.message; if (!got.length && u === urls[3]) break; } }   // one network short is fine; four misses in a row means it's down
+    if (got.length) { c.obs = got; c.obsAt = now; } else issues.push(`Snow observers didn't load (${err}). ${c.obs.length ? "Using the last readings." : "Depths are NOAA's grid alone."}`);
     try { c.hpic = parseHpic(await get("https://adk.org/explore/high-peaks-conditions-report/", { type: "html" })); } catch { /* keep the last one */ }
   }
   const extra = [c.hpic, stake && { id: "COLDEN", name: "DEC's Lake Colden stake", lat: 44.122, lon: -73.985, date: stake.date, depth: stake.depth }].filter(Boolean);

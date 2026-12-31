@@ -18,13 +18,16 @@ export function report(loc, d) {
   if (d.yes) {
     out.push(`${snowLead(d)}${base}.`, surf);
     if (loc.kind === "resort" && !loc.nordic && L.liftsTotal && L.liftsOpen != null) out.push(`${L.liftsOpen} of ${L.liftsTotal} lifts${L.terrainPct != null ? ` and ${L.terrainPct}% of the terrain` : ""}${L.unconfirmed ? (L.unconfirmed === "scheduled" ? " are scheduled" : `, as of ${L.unconfirmed}`) : " open"}.`);
-    if (w.top.gust >= 35) out.push(`Gusts to ${w.top.gust} mph up top.`);
+    if (loc.kind === "resort" && loc.nordic) out.push(L.manualOpen ? (L.trailsOpen ? `${L.trailsOpen}${L.trailsTotal ? ` of ${L.trailsTotal}` : ""} trails ${L.assume ? "were open before it closed" : "open"}.` : "") : "The site can't see their grooming report, so check it first.");
+    if (w.top.gust >= 35 && !loc.nordic) out.push(`Gusts to ${w.top.gust} mph up top.`);
     return out.filter(Boolean).join(" ");
   }
   const good = d.s72 >= 6 && d.depth >= 14 && !["Rain crust", "Rain-soaked", "Wet / mank", "Thin coverage"].includes(d.surface);
   if (good) out.push(`The snow isn't the problem: ${snowLead(d).toLowerCase()}${base}.`);
-  const why = d.why, bad = d.trace.find(t => t.s === "bad");
-  if (/avy danger|avalanche/i.test(why)) out.push(`The avalanche danger is. ${bad?.t ? `${bad.t}.` : ""}`);
+  const why = d.why, lvl = (why.match(/^(\w+) avy danger/) || [])[1];
+  if (/red flag/i.test(why)) out.push(`${good ? "It's what that snow is sitting on. " : ""}${d.trace.find(t => /^Avalanche red flag/.test(t.t))?.t.replace(/^Avalanche red flag: /, "") || "The weather"} is an avalanche red flag.`);
+  else if (/avy danger|avalanche/i.test(why)) out.push(`${good ? "Avalanches are. " : ""}${lvl ? `The danger is ${lvl}${{ atl: " above treeline", ntl: " near treeline", btl: " below treeline" }[d.band]}.` : "An avalanche warning is in effect."}`);
+  else if (/Warning$/.test(why)) out.push(`${/^[AEIOU]/.test(why) ? "An" : "A"} ${why} is in effect.`);
   else if (/stay out/i.test(why)) out.push("DEC is asking people to stay out of the backcountry until trailheads and roads are cleared.");
   else if (/closed$/i.test(why)) out.push(`${why === "Trail closed" ? "The trail is closed." : `${why.replace(/ closed$/, "")} is closed on the way in.`}`);
   else if (why === "Lifts on hold") out.push("Lifts are on hold and none are turning.");

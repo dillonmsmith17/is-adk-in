@@ -37,7 +37,7 @@ export function parseStations(json) {
 export async function fetchSnowDepth(locs) {
   const triplets = [...new Set(locs.map(l => l.snotel).filter(Boolean))];
   const [data, meta] = await Promise.all([
-    get(buildUrl(triplets)).then(parse),
+    get(buildUrl(triplets), { retries: 2, retryDelays: [8, 25] }).then(parse),
     get(`https://wcc.sc.egov.usda.gov/awdbRestApi/services/v1/stations?stationTriplets=${triplets.join(",")}`).then(parseStations).catch(() => ({}))
   ]);
   for (const t of Object.keys(data)) Object.assign(data[t], meta[t] || {});

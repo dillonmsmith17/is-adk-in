@@ -60,6 +60,8 @@ const FLAG_ORDER = { avy: 0, road: 1, nws: 2, lifts: 3, wind: 4, rain: 5 };
 const pills = (flags, max) => { const f = [...(flags || [])].sort((a, b) => FLAG_ORDER[a.kind] - FLAG_ORDER[b.kind]).filter((x, i, a) => a.findIndex(y => y.text === x.text) === i).slice(0, max); return f.length ? `<span class="flags">${f.map(x => `<span class="flag ${x.kind}">${esc(x.text)}</span>`).join("")}</span>` : ""; };
 // Only flags serious enough for the front page. Everything else is on the spot's page.
 const major = d => { const f = d.flags || []; return f.find(x => x.kind === "avy") || f.find(x => x.kind === "road" && /closed/i.test(x.text)) || f.find(x => x.kind === "lifts") || f.find(x => x.kind === "nws" && x.stop); };
+// Nordic is its own category, whether it's a groomed center or a free trail.
+export const cat = l => l.nordic ? "nordic" : l.kind;
 const newSnow = d => d.overnight >= 1 ? [d.overnight, "overnight"] : [d.s72, "last 3 days"];
 
 function tile(l, i, root) {
@@ -73,7 +75,7 @@ function tile(l, i, root) {
 }
 
 const betLine = d => { const t = [d.overnight >= 3 && d.s72 > d.overnight + 1 ? `${n(d.overnight)}″ overnight` : null, d.surface.toLowerCase(), d.wind.top.gust >= 35 ? `${d.wind.top.gust} mph up top` : null].filter(Boolean).join(", "); return t[0].toUpperCase() + t.slice(1); };
-const bet = (l, d, root) => `<li><a class="bet" href="${root}spot/${l.id}/"><span class="bn">${nm(l.name)}</span> <span class="bw">${esc(betLine(d))}</span> <b class="bq">${n(d.s72)}″ <small>3 days</small></b></a></li>`;
+const bet = (l, d, root) => `<li><a class="bet" href="${root}spot/${l.id}/"><span class="bn">${nm(l.name)}</span> <span class="bw">${esc(betLine(d))}</span> <b class="bq">${d.s72 >= 3 ? n(d.s72) : d.depth}″ <small>${d.s72 >= 3 ? "3 days" : "base"}</small></b></a></li>`;
 function bets(D, pool, i, root) {
   const top = pool.filter(l => l.days[i].yes).sort((a, b) => b.days[i].score - a.days[i].score).slice(0, 3);
   if (top.length) return `<section class="bets" aria-labelledby="bets-h"><h2 id="bets-h">Best bets today</h2><ol>${top.map(l => bet(l, l.days[i], root)).join("")}</ol></section>`;
@@ -86,17 +88,19 @@ const notes = D => D.issues.length ? `<details class="notice"><summary>${D.issue
 
 export function home(D, { now, root = "", kind = "all", near = false, only = false, view = "list", sel = null }) {
   const S = D.site, { i, stale } = dayIndex(D, now), pool = near ? D.locations.filter(l => l.near) : D.locations;
-  const typed = pool.filter(l => kind === "all" || l.kind === kind), shown = typed.filter(l => !only || l.days[i].yes), yes = typed.filter(l => l.days[i].yes).length, hrs = (now - new Date(D.generatedAt)) / 36e5;
+  const typed = pool.filter(l => kind === "all" || cat(l) === kind), shown = typed.filter(l => !only || l.days[i].yes), yes = typed.filter(l => l.days[i].yes).length, hrs = (now - new Date(D.generatedAt)) / 36e5;
   const chip = (id, label, on, extra = "") => `<button type="button" class="chip" id="f-${id}" aria-pressed="${on}"${extra}>${label}</button>`;
-  const groups = D.regions.map(R => {
-    const all = typed.filter(l => l.region === R.id), it = shown.filter(l => l.region === R.id).sort((a, b) => b.days[i].yes - a.days[i].yes || b.days[i].score - a.days[i].score); if (!it.length) return "";
+  // With everything showing, Nordic gets its own section after the downhill and touring regions.
+  const split = kind === "all" && pool.some(l => l.nordic), secs = split ? [...D.regions, { id: "nordic", name: "Nordic" }] : D.regions, inSec = (l, id) => split && l.nordic ? id === "nordic" : l.region === id;
+  const groups = secs.map(R => {
+    const all = typed.filter(l => inSec(l, R.id)), it = shown.filter(l => inSec(l, R.id)).sort((a, b) => b.days[i].yes - a.days[i].yes || b.days[i].score - a.days[i].score); if (!it.length) return "";
     return `<section class="region" aria-labelledby="r-${R.id}"><div class="region-head"><h2 id="r-${R.id}">${esc(R.name)}</h2><span class="count">${all.filter(l => l.days[i].yes).length} of ${all.length} in</span></div><ul class="grid">${it.map(l => tile(l, i, root)).join("")}</ul></section>`;
   }).join("");
   return `<header class="hero"><div class="post">${brand(S, root, false)}<p class="arrow sign"><span>${wd(D.locations[0].days[i].date)}</span> <b>${yes}</b> of ${typed.length} in</p></div>
   <p class="tagline">Yes or no for ${esc(S.tagline.map(x => x.toLowerCase()).join(", ").replace(/, ([^,]*)$/, S.tagline.length > 2 ? ", and $1" : " and $1"))}</p>
   <p class="when${stale || hrs > 8 ? " old" : ""}">${stale ? `These calls are out of date. Last update ${stamp(D.generatedAt, S.timezone)}.` : i > 0 ? `From last night's forecast. Updated <time datetime="${D.generatedAt}">${ago(D.generatedAt, now)}</time>.` : `Updated <time datetime="${D.generatedAt}">${ago(D.generatedAt, now)}</time>`}</p></header>
-  <main id="main" tabindex="-1">${banner(D)}${notes(D)}${stale ? "" : bets(D, typed, i, root)}
-  <div class="controls" role="group" aria-label="Filter the spots">${chip("all", "Everything", kind === "all")}${chip("resort", "Resorts", kind === "resort")}${chip("tour", "Touring", kind === "tour")}<span class="gap"></span>${chip("in", "Only what's in", only)}${S.near ? chip("near", esc(S.near.label), near) : ""}${chip("map", "Map", view === "map")}</div>
+  <main id="main" tabindex="-1">${banner(D)}${notes(D)}${stale ? "" : bets(D, kind === "all" ? typed.filter(l => !l.nordic) : typed, i, root)}
+  <div class="controls" role="group" aria-label="Filter the spots">${chip("all", "Everything", kind === "all")}${chip("resort", "Resorts", kind === "resort")}${chip("tour", "Touring", kind === "tour")}${chip("nordic", "Nordic", kind === "nordic")}<span class="gap"></span>${chip("in", "Only what's in", only)}${S.near ? chip("near", esc(S.near.label), near) : ""}${chip("map", "Map", view === "map")}</div>
   <p class="vh" aria-live="polite" id="live">${shown.length} spots shown</p>
   ${view === "map" ? mapView(D, shown, i, root, sel) : ""}
   ${groups || `<p class="empty">Nothing matches. ${only ? "Turn off “Only what's in” to see everything." : ""}</p>`}</main>
@@ -155,10 +159,10 @@ const panel = (id, h, body, cls = "") => `<section class="panel ${cls}" aria-lab
 const stat = (k, v, u = "″") => `<div class="stat"><dt>${k}</dt><dd>${v}<small>${u}</small></dd></div>`;
 
 export function spot(D, l, { now, root }) {
-  const S = D.site, { i, stale } = dayIndex(D, now), d = l.days[i], w = d.wind, sl = d.snowLine, resort = l.kind === "resort", mid = resort ? "mid-mountain" : "mid-route", low = resort ? "base" : "trailhead", L = d === l.days[0] ? l.lifts : l.lifts?.next || l.lifts;
+  const S = D.site, { i, stale } = dayIndex(D, now), d = l.days[i], w = d.wind, sl = d.snowLine, resort = l.kind === "resort", mid = l.nordic ? "on the trails" : resort ? "mid-mountain" : "mid-route", low = resort && !l.nordic ? "base" : "trailhead", L = d === l.days[0] ? l.lifts : l.lifts?.next || l.lifts;
   const elev = resort ? `${l.base.toLocaleString("en-US")} to ${l.top.toLocaleString("en-US")} ft` : `${l.trailhead ? `${l.trailhead.toLocaleString("en-US")} to ` : ""}${l.top.toLocaleString("en-US")} ft`;
-  const later = l.days.slice(i), sib = D.locations.filter(x => x.region === l.region && x.id !== l.id && x.days[i].yes).sort((a, b) => b.days[i].score - a.days[i].score).slice(0, 3);
-  const others = sib.length ? sib : D.locations.filter(x => x.id !== l.id && x.days[i].yes && x.kind === l.kind).sort((a, b) => b.days[i].score - a.days[i].score).slice(0, 3);
+  const later = l.days.slice(i), sib = D.locations.filter(x => x.region === l.region && x.id !== l.id && x.nordic === l.nordic && x.days[i].yes).sort((a, b) => b.days[i].score - a.days[i].score).slice(0, 3);
+  const others = sib.length ? sib : D.locations.filter(x => x.id !== l.id && x.days[i].yes && cat(x) === cat(l)).sort((a, b) => b.days[i].score - a.days[i].score).slice(0, 3);
   const A = l.avyZone && D.avalanche?.rated ? D.avalanche : null, C = l.avyZone ? D.avalanche : null, dec = l.dec ? D.dec : null, R = i > 0 && A?.tomorrow ? A.tomorrow : A;
   const obs = (d.flags || []).find(f => f.link);
 
@@ -175,12 +179,12 @@ export function spot(D, l, { now, root }) {
   const line = panel("line", "Snow line", `${profile(l, d)}<p>${!sl ? "No storm in the last week." : sl.hit === "none" ? `<b>All snow.</b> The last storm fell as snow right down to the ${low}.` : `<b>${sl.hit === "most" ? "Rained up high." : sl.hit === "lower" ? "Rain down low." : "Rain stayed low."}</b> The last storm's rain line sat near ${ft(sl.line)} ft. ${sl.pctAbove}% of the ${resort ? "mountain" : "route"} was above it.`}${d.density ? ` New snow fell ${esc(d.density)}.` : ""}</p>`);
 
   const wind = panel("wind", "Wind", `<div class="two">${rose(w)}<div><p><b>${w.top.gust} mph</b> gusts up top during ski hours${w.top.from ? `, from the ${w.top.from}` : ""}. They reach ${w.core.gust} ${mid}.</p>${w.loaded.length ? `<p>Three days of ${esc(w.loadFrom)} wind loaded <b>${w.loaded.join("–")}</b> and scoured <b>${w.scoured.join("–")}</b>.</p>` : ""}${resort || l.nordic ? "" : `<p class="foot">${l.skinTrack === "sheltered" ? "The skin track is sheltered until the top." : "The skin track is exposed."}</p>`}</div></div>
-    ${bars(l, i, l.series.gustTop, { unit: " mph", step: 20, line: resort ? D.rules.resortUpperHoldGust : D.rules.tourExposedGust, lineLabel: resort ? "upper lifts hold" : "too windy if exposed", label: "Peak summit gusts in ski hours" })}`);
+    ${bars(l, i, l.series.gustTop, { unit: " mph", step: 20, line: l.nordic ? D.rules.tourCoreGustNo : resort ? D.rules.resortUpperHoldGust : D.rules.tourExposedGust, lineLabel: l.nordic ? "blowing hard" : resort ? "upper lifts hold" : "too windy if exposed", label: "Peak summit gusts in ski hours" })}`);
 
   const surface = panel("surf", "Surface", `<p class="call">${esc(d.surface)}</p><p>${say(d.surfWhy)}</p>${temps(l, i)}<p class="foot">Highs and lows at ${ft(l.bands.core)} ft, °F.</p>`);
 
   const names = Object.entries(L?.lifts || {}).sort((a, b) => (b[1] === "open") - (a[1] === "open"));
-  const lifts = resort ? panel("lifts", l.nordic ? "Trails" : "Lifts and terrain", l.nordic ? `<p class="call">${L?.manualOpen ? `Open${L.trailsOpen ? `, ${L.trailsOpen} trails` : ""}` : "Not open"}</p>${L?.note ? `<p>${esc(L.note)}</p>` : ""}<p class="foot">From the ${esc(L?.source || "resort")}.</p>` : `<dl class="stats">${stat("Lifts", L?.liftsOpen ?? "–", L?.liftsTotal ? `/${L.liftsTotal}` : "")}${stat("Terrain", L?.terrainPct ?? "–", L?.terrainPct != null ? "%" : "")}${L?.liftsHold ? stat("On hold", L.liftsHold, "") : ""}</dl>
+  const lifts = resort ? panel("lifts", l.nordic ? "Trails" : "Lifts and terrain", l.nordic ? `<p class="call">${L?.manualOpen ? (L.assume ? "Closed today" : `Open${L.trailsOpen ? `, ${L.trailsOpen}${L.trailsTotal ? ` of ${L.trailsTotal}` : ""} trails` : ""}`) : L?.manualOpen === false ? "Not open" : "Not checked"}</p>${L?.kmGroomed ? `<p>${L.kmGroomed} km groomed.</p>` : ""}${L?.note ? `<p>${esc(L.note)}</p>` : ""}${L?.manualOpen == null ? `<p>The site can't read this center's trail report.${l.site ? ` <a href="${esc(l.site)}">Check it here</a> before you drive.` : ""}</p>` : `<p class="foot">Source: ${esc(L?.source || "the center")}.</p>`}` : `<dl class="stats">${stat("Lifts", L?.liftsOpen ?? "–", L?.liftsTotal ? `/${L.liftsTotal}` : "")}${stat("Terrain", L?.terrainPct ?? "–", L?.terrainPct != null ? "%" : "")}${L?.liftsHold ? stat("On hold", L.liftsHold, "") : ""}</dl>
     ${L?.unconfirmed ? `<p class="alert">${L.unconfirmed === "scheduled" ? "These lifts are scheduled, not confirmed open." : `Last confirmed ${esc(L.unconfirmed)}. The board fills in around 9 am.`}</p>` : ""}${L?.surfaceReport ? `<p>The hill reports <b>${esc(L.surfaceReport.toLowerCase())}</b>.</p>` : ""}${names.length ? `<details><summary>Every lift</summary><ul class="lifts">${names.map(([k, v]) => `<li><span class="dot ${esc(v)}"></span>${esc(k)}<small>${esc(v.replace(/_/g, " "))}</small></li>`).join("")}</ul></details>` : ""}${L?.note ? `<p class="foot">${esc(L.note)}</p>` : ""}<p class="foot">Source: ${esc(L?.source || "none")}.</p>`) : "";
 
   const avy = l.kind === "tour" ? panel("avy", "Avalanche", `${obs ? `<p class="alert">Avalanche reported nearby in the last 3 days. <a href="${esc(obs.link)}">See the observation</a></p>` : ""}${R ? `${A.outlook ? `<p class="alert">Today's forecast isn't out yet. This is the center's outlook from its last one.</p>` : ""}<ul class="bands">${[["atl", "Above treeline"], ["ntl", "Near treeline"], ["btl", "Below treeline"]].map(([k, t]) => `<li class="d${R[k] || 0}"><i></i><span>${t}${k === d.band ? "<small>this route tops out here</small>" : ""}</span><b>${R[k] ? DNAME[R[k]] : "No rating"}</b></li>`).join("")}</ul>${(A.problems || []).map(p => `<details><summary>${esc(p.name)}${p.where ? `<small>${esc(p.where)}</small>` : ""}</summary><p>${esc(p.detail)}</p></details>`).join("")}<p><a href="${esc(A.link)}">Read the full forecast</a></p>`
@@ -192,7 +196,7 @@ export function spot(D, l, { now, root }) {
 
   const H = Object.entries(l.history || {}).sort(([a], [b]) => a < b ? -1 : 1), season = H.length >= 3 ? panel("log", "Season so far", `<p><b>In ${H.filter(h => h[1]).length} of ${H.length} days</b> since ${md(H[0][0])}.</p><ol class="season">${H.slice(-60).map(([a, b]) => `<li class="${b ? "y" : "n"}">${vh(`${md(a)}: ${b ? "yes" : "no"}`)}</li>`).join("")}</ol>`) : "";
   return `<nav class="crumb" aria-label="Back"><a class="back" href="${root || "./"}">← ${esc(S.all)}</a><button type="button" class="share" id="share" hidden>Share</button></nav>
-  <main id="main" tabindex="-1"><header class="d-head"><div><p class="label">${l.nordic ? "Nordic center" : resort ? "Resort" : "Touring"}, ${esc(D.regions.find(r => r.id === l.region)?.name)}</p><h1>${esc(l.name)}</h1><p class="sub">${elev}${l.note ? `. ${esc(l.note)}.` : ""}</p></div><p class="badge ${d.yes ? "yes" : "no"}">${vh("Today: ")}${d.yes ? "YES" : "NO"}</p></header>
+  <main id="main" tabindex="-1"><header class="d-head"><div><p class="label">${l.nordic ? (resort ? "Nordic center" : "Nordic trail, not groomed") : resort ? "Resort" : "Touring"}, ${esc(D.regions.find(r => r.id === l.region)?.name)}</p><h1>${esc(l.name)}</h1><p class="sub">${elev}${l.note ? `. ${esc(l.note)}.` : ""}</p></div><p class="badge ${d.yes ? "yes" : "no"}">${vh("Today: ")}${d.yes ? "YES" : "NO"}</p></header>
   <div class="lede"><p class="report">${say(d.report)}</p>${d.qual && d.qual !== "Go." ? `<p class="qual">${say(d.qual.replace(/^Go\. /, ""))}</p>` : ""}${pills(d.flags, 6)}<p class="when${stale ? " old" : ""}">${stale ? "This call is out of date. " : i > 0 ? "From last night's forecast. " : ""}Updated <time datetime="${D.generatedAt}">${ago(D.generatedAt, now)}</time></p></div>
   <div class="panels">${hours}${outlook}${snow}${avy}${lifts}${wind}${line}${surface}${roads}${trace}${season}</div>
   ${others.length ? `<section class="bets also" aria-labelledby="also-h"><h2 id="also-h">${sib.length ? "Also in nearby" : d.yes ? "Also in" : "What's in instead"}</h2><ol>${others.map(x => bet(x, x.days[i], root)).join("")}</ol></section>` : ""}</main>
@@ -206,6 +210,7 @@ export function how(D, { now, root }) {
   <p class="report">One question per spot: is it worth going today? The site reads public data, runs the same checks on every spot, and shows its work on each page.</p>
   <h2>A resort is a YES when</h2><ul><li>At least ${r.minLifts} lifts or ${r.minTerrainPct}% of the terrain is running. Small hills need one lift.</li><li>There's a ${r.resortMinBase}″ base, or enough open terrain to prove the cover.</li><li>Mid-mountain gusts stay under ${r.resortWindNo} mph. Above ${r.resortUpperHoldGust} at the top, expect holds.</li><li>The surface isn't rain crust, slush, bare or refrozen.</li></ul>
   <h2>A tour is a YES when</h2><ul><li>There's enough snow: ${r.tourMinBase}″ for slides and summits, less for roads and trails.</li><li>The skin track isn't getting blasted. ${r.tourExposedGust} mph on exposed routes is a NO.</li><li>Avalanche danger is Considerable or lower. At Considerable, the call is to keep it low-angle or do a snow test on the hill before you commit. High and Extreme are a NO.</li><li>The approach is open.</li></ul>
+  <h2>A Nordic spot is a YES when</h2><ul><li>There's enough snow for the trails. Groomed centers need less than ungroomed ones.</li><li>A groomed center is open, going by its own trail report. Where the site can't read one, the call is on snow and weather alone and the page says so.</li><li>It isn't blowing hard, and the surface isn't crust, slush or ice.</li></ul>
   <h2>When there's no avalanche rating</h2><p>The site checks the weather for red flags: ${r.stormLoad}″ or more in three days, ${r.windLoad}″ with ${r.windLoadGust} mph gusts, or rain and thaw up high. Any of those makes avalanche terrain a NO. It's a rule of thumb, not a forecast.${hasDec ? " DEC's weekly notice is read too, and a request to stay out of the backcountry is a NO for remote tours." : ""}</p>
   <h2>Best bets</h2><p>Of the spots that are in, the ones with the most new snow, the softest surface, the most open terrain and the least wind. Warnings cost points.</p>
   <h2>Today's sources</h2><ul class="sources">${(D.sources || []).map(s => `<li class="${s.ok ? "ok" : "bad"}"><b>${s.link ? `<a href="${esc(s.link)}">${esc(s.name)}</a>` : esc(s.name)}</b><small>${esc(s.note || (s.ok ? "Loaded" : "Didn't load"))}</small></li>`).join("")}</ul><p class="foot">Last run ${stamp(D.generatedAt, S.timezone)}.</p>${notes(D)}
