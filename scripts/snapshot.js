@@ -5,24 +5,19 @@ import { get } from "../src/http.js";
 
 const PAGES = {
   "dec-main": "https://dec.ny.gov/things-to-do/hiking/adirondack-backcountry",
-  "dec-highpeaks": "https://dec.ny.gov/things-to-do/hiking/adirondack-backcountry/high-peaks",
-  "whiteface": "https://whiteface.com/mountain/conditions/",
-  "gore": "https://goremountain.com/mountain/conditions/",
+  "dec-info": "https://dec.ny.gov/things-to-do/hiking/adirondack-backcountry/backcountry-information-for-adirondack-park",
   "iskiny-catskills": "https://www.iskiny.com/snow-reports/catskills-region",
-  "iskiny-all": "https://www.iskiny.com/snow-reports",
+  "iskiny-adirondacks": "https://www.iskiny.com/snow-reports/adirondacks-region",
+  "iskiny-hudson": "https://www.iskiny.com/mountains/snow-reports/hudson-valley-region",
+  "iskiny-central": "https://www.iskiny.com/mountains/snow-reports/central-ny-region",
   "skivermont": "https://skivermont.com/conditions",
-  "jiminy": "https://www.jiminypeak.com/the-mountain/mountain-info/snow-report",
-  "jiminy-home": "https://www.jiminypeak.com/",
-  "bousquet-home": "https://bousquetmountain.com/",
-  "berkshireeast-home": "https://berkshireeast.com/",
-  "catamount-home": "https://catamountski.com/",
-  "butternut-home": "https://skibutternut.com/"
+  "jiminy": "https://www.jiminypeak.com/the-mountain/mountain-information/snow-report/",
+  "bousquet": "https://bousquetmountain.com/lift-trail-status/",
+  "berkshireeast": "https://berkshireeast.com/winter/mountain-conditions",
+  "catamount": "https://catamountski.com/winter/the-mountain/mountain-conditions",
+  "butternut": "https://skibutternut.com/the-mountain/trails-conditions/condition-report"
 };
 await mkdir("snapshots", { recursive: true });
-for (const h of [...new Set(Object.values(PAGES).map(u => new URL(u).origin))]) {
-  try { const r = await get(`${h}/robots.txt`, { type: "html", retries: 0 }); const star = r.split(/user-agent:/i).filter(b => /^\s*\*/.test(b)).join(" ").replace(/\s+/g, " ").slice(0, 300); console.log(`robots ${h}: ${star || "no * rules"}`); }
-  catch (e) { console.log(`robots ${h}: ${e.message.slice(0, 90)}`); }
-}
 for (const [id, url] of Object.entries(PAGES)) {
   try {
     const body = await get(url, { type: "html", retries: 0, timeoutMs: 30000 });
