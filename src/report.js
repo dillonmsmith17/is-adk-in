@@ -18,7 +18,8 @@ export function report(loc, d) {
   if (d.yes) {
     out.push(`${snowLead(d)}${base}.`, surf);
     if (loc.kind === "resort" && !loc.nordic && L.liftsTotal && L.liftsOpen != null) out.push(`${L.liftsOpen} of ${L.liftsTotal} lifts${L.terrainPct != null ? ` and ${L.terrainPct}% of the terrain` : ""}${L.unconfirmed ? (L.unconfirmed === "scheduled" ? " are scheduled" : `, as of ${L.unconfirmed}`) : " open"}.`);
-    if (w.top.gust >= 35) out.push(`Gusts to ${w.top.gust} mph up top.`);
+    if (loc.kind === "resort" && loc.nordic) out.push(L.manualOpen ? (L.trailsOpen ? `${L.trailsOpen}${L.trailsTotal ? ` of ${L.trailsTotal}` : ""} trails ${L.assume ? "were open before it closed" : "open"}.` : "") : "");
+    if (w.top.gust >= 35 && !loc.nordic) out.push(`Gusts to ${w.top.gust} mph up top.`);
     return out.filter(Boolean).join(" ");
   }
   const good = d.s72 >= 6 && d.depth >= 14 && !["Rain crust", "Rain-soaked", "Wet / mank", "Thin coverage"].includes(d.surface);

@@ -9,7 +9,7 @@ const oldLink = () => { if (view === "home" && /^#[a-z0-9-]+$/.test(location.has
 oldLink(); addEventListener("hashchange", oldLink);
 
 const state = { kind: store.get("kind") || "all", only: store.get("only") === "1", near: store.get("near") === "1" || location.hash === "#near", view: store.get("view") || "list", sel: null };
-if (!["all", "resort", "tour"].includes(state.kind)) state.kind = "all";
+if (!["all", "resort", "tour", "nordic"].includes(state.kind)) state.kind = "all";
 const filtered = () => state.kind !== "all" || state.only || state.near || state.view !== "list";
 
 function draw(focus) {

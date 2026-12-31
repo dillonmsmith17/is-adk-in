@@ -1,20 +1,21 @@
 # Is ADK In?
 
-Is it worth skiing in the Adirondacks today? A yes or no for every tour and ski area from Lake Placid to the Catskills, with the reasons.
+Is it worth skiing in the Adirondacks today? A yes or no for the tours, ski areas and Nordic trails from Lake Placid to the Catskills, with the reasons.
 
 **Live: https://dillonmsmith17.github.io/is-adk-in/** · Sister site: [Is Tahoe In?](https://dillonmsmith17.github.io/is-tahoe-in/)
 
 ## Spots
 
-- **Lake Placid & the Loj:** Whiteface, Mt. Pisgah, Mt. Van Ho XC, Marcy Dam, Mt. Marcy Ski Trail, Wright Peak Ski Trail, Avalanche Pass, Whiteface Toll Road, Jackrabbit Trail
+- **Lake Placid & the Loj:** Whiteface, Mt. Pisgah, Marcy Dam, Mt. Marcy Ski Trail, Wright Peak Ski Trail, Avalanche Pass, Whiteface Toll Road
 - **Keene Valley & Dix:** Gothics, Bennies Brook Slide, Dix Slides
 - **Northern ADK:** Titus Mountain
-- **I-87 & 9N:** West Mountain, Hoffman Notch, Saratoga Spa Park, Prospect Mountain, Boreas Ponds, Camp Santanoni, Owl Head Lookout, Poke-O-Moonshine
-- **Southern ADK:** Gore, Oak Mountain, McCauley Mountain, Lapland Lake XC, Snowy Mountain, Raymond Brook, Botheration Pond
+- **I-87 & 9N:** West Mountain, Prospect Mountain, Owl Head Lookout, Poke-O-Moonshine
+- **Southern ADK:** Gore, Oak Mountain, McCauley Mountain, Snowy Mountain, Raymond Brook
 - **Capital Region & Mohawk:** Maple Ski Ridge, Royal Mountain, Willard Mountain
 - **Catskills:** Windham, Hunter, Belleayre, Plattekill, Hunter Fire Tower
 - **Berkshires & Taconics:** Jiminy Peak, Bousquet, Berkshire East, Catamount, Butternut, Thunderbolt Trail, Petersburg Pass
 - **Southern Vermont:** Mount Snow, Stratton, Bromley, Magic Mountain, Dutch Hill Glades, Hogback / Mt. Olga
+- **Nordic:** Mt. Van Ho XC, Jackrabbit Trail, Dewey Mountain XC, Paul Smith's VIC, Hoffman Notch, Saratoga Spa Park, Boreas Ponds, Camp Santanoni, Lapland Lake XC, Botheration Pond, Garnet Hill XC, Notchview XC
 
 Everything about a spot is in `config/locations.json`. Elevations and coordinates are approximate.
 

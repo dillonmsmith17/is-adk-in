@@ -38,11 +38,11 @@ export function assemble({ site = {}, regions, locations, overrides = {}, weathe
     const station = st ? { depth: st.depth, elev: st.elev ?? null, date: st.date, triplet: loc.snotel, label: st.name ? `${st.name.replace(/^Css\b/, "CSS")} SNOTEL` : undefined } : null;
     const ground = g && { grid: true, depth: g.depth, elev: null, date: g.date, rise2: g.rise2, rise3: g.rise3, unchecked: snow.checked === false, nearMax: g.near.length >= 2 ? Math.max(...g.near.map(m => m.depth)) : null, label: `NOAA's daily snow grid${g.k > 1.05 || g.k < 0.95 ? `, adjusted ${g.k > 1 ? "up" : "down"} ${Math.round(Math.abs(g.k - 1) * 100)}% to match nearby observers` : ""}` };
     const A = avy && (!byZone || inZone(loc, avy.polygon)) ? avy : null, L = lifts?.[i];
-    if (L?.errors?.length) issues.push(`${loc.name}'s lift report didn't load (${L.errors.join("; ")}).`);
-    else if (L?.reason === "error") issues.push(`${loc.name}'s lift report didn't load. Using the reading from ${L.unconfirmed}.`);
+    if (L?.errors?.length) issues.push(`${loc.name}'s ${loc.nordic ? "trail" : "lift"} report didn't load (${L.errors.join("; ")}).`);
+    else if (L?.reason === "error") issues.push(`${loc.name}'s ${loc.nordic ? "trail" : "lift"} report didn't load. Using the reading from ${L.unconfirmed}.`);
     const r = evaluate(loc, weather[loc.id], { today: todayIndex, station: ground || station, avy: A?.rated === false ? null : A, dec, alerts, lifts: L, manual: overrides[loc.id] || {}, roads, obs, rules });
     return { id: loc.id, name: loc.name, kind: loc.kind, region: loc.region, lat: loc.lat, lon: loc.lon, top: loc.top, base: loc.base ?? null, trailhead: loc.trailhead ?? null,
-      note: loc.note ?? null, dec: loc.dec ?? null, near: !!loc.near, nordic: !!loc.nordic, avyZone: !!A, measured: g?.near || [], routes: loc.routes || [], skinTrack: loc.skinTrack ?? null,
+      note: loc.note ?? null, dec: loc.dec ?? null, near: !!loc.near, nordic: !!loc.nordic, site: loc.site ?? null, avyZone: !!A, measured: g?.near || [], routes: loc.routes || [], skinTrack: loc.skinTrack ?? null,
       bands: r.bands, series: r.series, lifts: r.lifts, history: history[loc.id] || null,
       days: r.days.map(d => ({ ...pick(d, DAY_FIELDS), report: report(loc, d) })) };
   });
@@ -126,8 +126,8 @@ export async function build() {
   // Lift boards: off-hours, use the last daytime reading.
   const memo = await readCache("lifts.json"), lifts = raw.map((st, i) => { const r = resolveLifts(st, memo[locations[i].id], local); if (locations[i].kind === "resort") memo[locations[i].id] = r.memo; return r.status; });
   await writeCache("lifts.json", memo);
-  const resorts = locations.filter(l => l.kind === "resort").length, bad = lifts.filter(l => l?.errors?.length).length;
-  sources.push({ name: "Ski area lift reports", link: null, ok: bad === 0, note: `${resorts - bad} of ${resorts} loaded` });
+  const resorts = locations.filter(l => l.kind === "resort" && l.operator !== "snowonly").length, bad = lifts.filter(l => l?.errors?.length).length;
+  sources.push({ name: "Lift and trail reports", link: null, ok: bad === 0, note: `${resorts - bad} of ${resorts} loaded` });
 
   const log = await readCache("history.json");
   const args = { site, regions, locations, overrides, weather, depths, avy, dec, snow, alerts, obs: null, roads, lifts, sources, rules: site.rules, now };

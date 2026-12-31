@@ -1,8 +1,8 @@
 {
   "_notes": ["Everything that makes this site this site. The code is shared with its sister (npm run sync), so region differences belong here, in locations.json and in site/theme.css.", "sources: snow = snodas | snotel, avalanche = an avalanche.org center id, dec = NYS DEC pages, roads = caltrans, alerts = NWS states."],
   "id": "is-tahoe-in", "name": "Is Tahoe In?", "lead": "Is Tahoe", "place": "Tahoe", "all": "All of Tahoe", "repo": "dillonmsmith17/is-tahoe-in", "url": "https://dillonmsmith17.github.io/is-tahoe-in/",
-  "tagline": ["Every resort", "Every skin track"], "signature": "Lake Tahoe · CA / NV · Elev. 6,225 ft",
-  "description": "Is it worth skiing Tahoe today? A yes or no for every resort and the classic tours, with the reasons.",
+  "tagline": ["Resorts", "Skin tracks", "Nordic trails"], "signature": "Lake Tahoe · CA / NV · Elev. 6,225 ft",
+  "description": "Is it worth skiing Tahoe today? A yes or no for the resorts, the classic tours and the Nordic trails, with the reasons.",
   "themeColor": ["#EEF3F8", "#061629"], "sister": { "name": "Is ADK In?", "url": "https://dillonmsmith17.github.io/is-adk-in/" }, "near": null,
   "timezone": "America/Los_Angeles", "sources": { "snow": "snotel", "avalanche": "SAC", "roads": "caltrans", "alerts": "CA,NV" }, "avalancheName": "Sierra Avalanche Center",
   "limits": ["NV-431 over Mt. Rose isn't checked. Nevada's road feed needs a key.", "SNOTEL stations sit lower than most of the skiing, so depth is scaled up to the elevation you'd ski.", "Skier observations need a login, so recent slides are linked, not used."],

@@ -75,7 +75,7 @@ test("after midnight, yesterday's 'tomorrow' becomes today; after three days the
 });
 test("front page has a tile for every spot, and filters narrow it", () => {
   const c = h => (h.match(/class="tile /g) || []).length, now = at(0, 20);
-  assert.equal(c(R.home(data, { now })), cfg.locations.length); assert.equal(c(R.home(data, { now, kind: "tour" })), cfg.locations.filter(l => l.kind === "tour").length);
+  assert.equal(c(R.home(data, { now })), cfg.locations.length); assert.equal(c(R.home(data, { now, kind: "tour" })), cfg.locations.filter(l => R.cat(l) === "tour").length);
   assert.equal(c(R.home(data, { now, only: true })), data.locations.filter(l => l.days[0].yes).length); assert.equal((R.home(data, { now }).match(/<h1/g) || []).length, 1);
 });
 test("every page renders on every day with no holes in it", () => {

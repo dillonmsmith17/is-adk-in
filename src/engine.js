@@ -255,6 +255,7 @@ function verdict(loc, wx, di, o, live) {
   const trace = [], flags = [], quals = [];
   let yes = true, why = null, shaky = false, dlWhy = null;
   const fail = (t, d, w) => { trace.push({ s: "bad", t, d }); if (yes) why = w; yes = false; };
+  const flat = loc.nordic && loc.avyTerrain === false;   // a Nordic trail that never enters avalanche terrain
   const avyFail = (t, d, w) => { dlWhy = w; fail(t, d, w); };
   const note = (t, d) => trace.push({ s: "note", t, d });
   const ok = (t, d) => trace.push({ s: "ok", t, d });
@@ -278,8 +279,8 @@ function verdict(loc, wx, di, o, live) {
 
   // National Weather Service alerts in effect during ski hours
   for (const a of alertsFor(loc, o.alerts, day.date, R.utcOffset)) {
-    if (a.event.startsWith("Avalanche") && loc.kind !== "tour") continue;   // resorts control their own slopes
-    if (a.kind === "stop" && loc.kind === "tour") fail(a.event, `${a.headline}.`, a.event); else note(a.event, `${a.headline}.`);
+    if (a.event.startsWith("Avalanche") && (loc.kind !== "tour" || flat)) continue;   // resorts control their own slopes, and flat trails have none
+    if (a.kind === "stop" && (loc.kind === "tour" || loc.nordic)) fail(a.event, `${a.headline}.`, a.event); else note(a.event, `${a.headline}.`);
     flags.push({ kind: a.event.startsWith("Avalanche") ? "avy" : "nws", text: a.event, stop: a.kind === "stop" });
   }
 
@@ -296,7 +297,13 @@ function verdict(loc, wx, di, o, live) {
     const L = o.lifts || {};
     if (L.groomersOnly && surface !== "Thin coverage") { surface = "Packed groomers"; surfWhy = "Only groomed runs are open, whatever the storm totals say."; }
     const open = L.manualOpen ?? (L.liftsOpen != null ? L.liftsOpen > 0 : null);
-    if (L.assume && !live) { note("Lifts weren't running at the last check", "This day assumes the hill reopens. Check the lift board."); flags.push({ kind: "lifts", text: "If the lifts reopen" }); }
+    if (loc.nordic && open !== false) {
+      const T = L.trailsOpen ? `${L.trailsOpen}${L.trailsTotal ? ` of ${L.trailsTotal}` : ""} trails open` : "Open", km = L.kmGroomed ? ` ${L.kmGroomed} km groomed.` : "";
+      if (open && L.assume && !live) { note("Closed at the last check", "This day assumes the trails reopen."); flags.push({ kind: "lifts", text: "If the trails reopen" }); }
+      else if (open) ok(T, `Source: ${L.source}.${km}`);
+      else { shaky = true; note("Trail report not checked", "The site can't read this center's report, so this goes by snow and weather alone."); if (!flags.some(f => f.stop)) flags.push({ kind: "lifts", text: "Check grooming first" }); quals.push("Check their grooming report before you drive. This call is on snow and weather alone."); }
+    }
+    else if (L.assume && !live) { note("Lifts weren't running at the last check", "This day assumes the hill reopens. Check the lift board."); flags.push({ kind: "lifts", text: "If the lifts reopen" }); }
     else if (L.pending) fail("Lifts not reported yet", "The lift board only shows overnight closures right now. It fills in around opening time.", "Too early to call");
     else if (open === false && L.liftsHold > 0) { fail(`${L.liftsHold} lift${L.liftsHold === 1 ? "" : "s"} on hold, none turning`, `Source: ${L.source || "unknown"}.`, "Lifts on hold"); }
     else if (open === false) fail(live ? "Not open" : "Not open (as of today)", `Source: ${L.source || "unknown"}.`, loc.nordic ? "Not open" : "Lifts not spinning");
@@ -313,7 +320,8 @@ function verdict(loc, wx, di, o, live) {
     if (baseIn < minB && coverProven) note("No base depth reported", `${L0.terrainPct}% of trails are open, so there's cover on them. Natural snow is about ${baseIn}".`);
     else if (baseIn >= minB) ok(`Base about ${baseIn}"`, `${minB}" or more needed. ${baseSource}.`);
     else fail(`Base about ${baseIn}"`, `${minB}" or more needed. ${baseSource}.`, `Base only ~${baseIn}"`);
-    if (wind.core.gust >= R.resortWindNo) { fail(`Mid-mountain gusts ${wind.core.gust} mph`, "Most lifts go on wind hold at this speed.", "Wind holds likely"); flags.push({ kind: "wind", text: `Gusts ${wind.core.gust}` }); }
+    if (wind.core.gust >= R.resortWindNo && !loc.nordic) { fail(`Mid-mountain gusts ${wind.core.gust} mph`, "Most lifts go on wind hold at this speed.", "Wind holds likely"); flags.push({ kind: "wind", text: `Gusts ${wind.core.gust}` }); }
+    else if (loc.nordic && wind.core.gust >= R.tourCoreGustNo) { fail(`Gusts ${wind.core.gust} mph on the trails`, "Expect falling branches and drifted-in tracks.", "Blowing hard"); flags.push({ kind: "wind", text: `Gusts ${wind.core.gust}` }); }
     else if (loc.nordic) ok(`Ski-hours gusts ${wind.top.gust} mph`, "Trails are mostly in the trees.");
     else if (wind.top.gust >= R.resortUpperHoldGust) { note(`Summit gusts ${wind.top.gust} mph${wind.top.from ? ` from the ${wind.top.from}` : ""}`, "Expect holds on the upper lifts."); flags.push({ kind: "wind", text: "Upper lifts on hold?" }); quals.push("Upper lifts will probably run on and off with the wind."); }
     else ok(`Ski-hours gusts ${wind.top.gust} mph up top`, "No wind holds expected.");
@@ -330,6 +338,7 @@ function verdict(loc, wx, di, o, live) {
     if (T?.rated) { /* DEC's own wording covers it */ }
     else if (o.unrated) note("No avalanche rating this far out", "The center only rates a day ahead. Read the forecast that morning.");
     else if (dl == null) note("No avalanche rating", loc.dec ? R.noAvyText : "No avalanche forecast covers this area. Steep, open slopes can still slide after big storms and in thaws.");
+    else if (flat && dl >= 3) note(`Avalanche danger ${DNAME[dl]} ${bandName}`, "The trail itself stays out of avalanche terrain. Keep off the slopes above it.");
     else if (dl >= R.vetoDanger) avyFail(`Avalanche danger ${DNAME[dl]} ${bandName}`, "High or Extreme is an automatic no.", `${DNAME[dl]} avy danger`), flags.push({ kind: "avy", text: `${DNAME[dl]} avy danger` });
     else if (dl === 3) { note(`Avalanche danger Considerable ${bandName}`, "A go with limits: low-angle terrain, or test the snow before you commit."); flags.push({ kind: "avy", text: "Considerable avy danger" }); } else ok(`Avalanche danger ${DNAME[dl]} ${bandName}`, "Within normal touring tolerance.");
     // No current rating: check the weather for what makes slides run. Between DEC's weekly updates this is the only warning.
@@ -358,9 +367,9 @@ function verdict(loc, wx, di, o, live) {
     const sheltered = loc.skinTrack === "sheltered";
     const wt = `${wind.top.gust} mph${wind.top.from ? ` from the ${wind.top.from}` : ""}`;
     if (wind.core.gust >= R.tourCoreGustNo) { fail(`Gusts ${wind.core.gust} mph even mid-route`, "No part of the tour will be pleasant.", "Blowing hard"); flags.push({ kind: "wind", text: `Gusts ${wind.core.gust}` }); }
-    else if (wind.top.gust >= R.tourExposedGust && !sheltered) { fail(`Summit gusts ${wt}`, "This skin track is exposed.", "Too windy up top"); flags.push({ kind: "wind", text: `Ridge gusts ${wind.top.gust}` }); }
-    else if (wind.top.gust >= R.tourExposedGust) { note(`Summit gusts ${wt}`, "The skin track is sheltered, but the top will be brutal."); flags.push({ kind: "wind", text: `Ridge gusts ${wind.top.gust}` }); quals.push("Skin up in the trees and skip the summit ridge."); }
-    else ok(`Ski-hours gusts ${wt} up top`, sheltered ? "Sheltered skin track." : "Exposed skin track, but calm enough.");
+    else if (wind.top.gust >= R.tourExposedGust && !sheltered) { fail(`Summit gusts ${wt}`, loc.nordic ? "This trail is out in the open." : "This skin track is exposed.", "Too windy up top"); flags.push({ kind: "wind", text: `Ridge gusts ${wind.top.gust}` }); }
+    else if (wind.top.gust >= R.tourExposedGust) { note(`Summit gusts ${wt}`, loc.nordic ? "The trail is sheltered." : "The skin track is sheltered, but the top will be brutal."); flags.push({ kind: "wind", text: `Ridge gusts ${wind.top.gust}` }); if (!loc.nordic) quals.push("Skin up in the trees and skip the summit ridge."); }
+    else ok(`Ski-hours gusts ${wt} up top`, loc.nordic ? "Fine for the trail." : sheltered ? "Sheltered skin track." : "Exposed skin track, but calm enough.");
   }
 
   const bad = ["Thin coverage", "Wet / mank", "Firm / refrozen", "Rain crust", "Rain-soaked"].includes(surface);
@@ -376,7 +385,7 @@ function verdict(loc, wx, di, o, live) {
     if (loc.kind === "tour" && (dl === 3 || decLevel === 3)) quals.unshift(loc.avyTerrain === false ? "Stay on the trail and off the slopes above it. Avalanche danger is Considerable." : `Keep it under 30°, or do a snow test on the hill before you commit. Danger is Considerable${dl === 3 ? ` ${bandName}` : ""}${wind.loaded.length ? `, likely worst on ${wind.loaded.join("–")}` : ""}. A clean test lowers the odds, not the stakes.`);
     if (loc.kind === "tour" && dl == null && decLevel !== 3 && loc.avyTerrain !== false) quals.unshift("Make your own stability call. There's no avalanche rating.");
     if (surface === "Wind-affected" && wind.loaded.length) quals.push(`Look for soft snow on ${wind.loaded.join("–")} aspects and in the trees.`);
-    if (loc.kind === "resort" && baseIn < 20) quals.push("Early-season cover. Bring rock skis.");
+    if (loc.kind === "resort" && !loc.nordic && baseIn < 20) quals.push("Early-season cover. Bring rock skis.");
     if (skiHoursSnow >= 2) quals.push(`Still snowing: ~${Math.round(skiHoursSnow)}" more during the day.`);
   }
   const qual = yes ? ["Go.", ...quals].join(" ")

@@ -68,6 +68,13 @@ export function parseBoreal(liftsJson, trailsJson) {
     groomed: open.filter(t => /^groomed$/i.test(t.groom_status || "")).length, source: "Boreal (POWDR)" });
 }
 
+/* ---- Soda Springs: same feed as Boreal, plus a daily snow report with base depth ---- */
+export function parseSodaSprings(liftsJson, trailsJson, reports, now = new Date()) {
+  const s = parseBoreal(liftsJson, trailsJson), r = [...(reports || [])].sort((a, b) => (a.date < b.date ? 1 : -1))[0];
+  const fresh = r && now - Date.parse(r.date.slice(0, 10) + "T12:00:00Z") < 3.5 * 864e5;
+  return { ...s, reportedBase: fresh && r.base_depth > 0 ? r.base_depth : null, source: "Soda Springs (POWDR)" };
+}
+
 /* ---- Mt. Rose: lift rows with a status column; base depth in the snow report card ---- */
 export function parseMtRose(html) {
   const lifts = {};
@@ -141,6 +148,7 @@ export function parseDonnerSkiRanch(html) {
 export const RESORT_SOURCES = {
   "sugar-bowl": { urls: ["https://www.sugarbowl.com/conditions"], parse: ([h]) => parseSugarBowl(h) },
   "boreal": { urls: ["https://api.rideboreal.com/api/v1/dor/drupal/lifts", "https://api.rideboreal.com/api/v1/dor/drupal/trails"], json: true, parse: ([l, t]) => parseBoreal(l, t) },
+  "soda-springs": { urls: ["https://api.skisodasprings.com/api/v1/dor/drupal/lifts", "https://api.skisodasprings.com/api/v1/dor/drupal/trails", "https://api.skisodasprings.com/api/v1/dor/drupal/snow-reports"], json: true, parse: ([l, t, s]) => parseSodaSprings(l, t, s) },
   "mt-rose": { urls: ["https://skirose.com/snow-report/"], parse: ([h]) => parseMtRose(h) },
   "sierra": { urls: ["https://sierraattahoe.com/lifts-trails-grooming/"], parse: ([h]) => parseSierra(h) },
   "homewood": { urls: ["https://skihomewood.com/snowreport/"], parse: ([h]) => parseHomewood(h) },
